@@ -2,6 +2,16 @@
 
 All notable changes to ytms are documented here.
 
+## [0.0.17] - 2026-12-12
+
+### Features
+
+- Settings › Advanced › Diagnostics: copy a report of what ytms did over the last 3 days, to paste where you ask for help; it never holds your name, email, account IDs, sign-in tokens, searches or playlist names
+
+### Bug Fixes
+
+- The page scrolls on under the top bar's glass, with macOS's soft blur across the whole window; on macOS 26 the bar was a solid band
+
 ## [0.0.16] - 2026-12-11
 
 ### Features
