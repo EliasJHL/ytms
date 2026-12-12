@@ -26,7 +26,7 @@ struct LikedSongsView: View {
         .environment(\.playOrigin, .playlist(PlaylistCard(browseID: "VLLM", title: "Liked Songs",
                                                            subtitle: "Auto playlist",
                                                            thumbnails: tracks.first?.thumbnails ?? [])))
-        .overlay {
+        .pageStatus {
             if !account.isSignedIn {
                 ContentUnavailableView("Sign in to see your liked songs", systemImage: "hand.thumbsup",
                                        description: Text("Use the account button in the toolbar."))

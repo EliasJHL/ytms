@@ -44,7 +44,7 @@ struct LibraryView: View {
             .padding(.horizontal, 4)
             .padding(.bottom, 24)
         }
-        .overlay {
+        .pageStatus {
             if !account.isSignedIn {
                 ContentUnavailableView("Sign in to see your library", systemImage: "person.crop.circle",
                                        description: Text("Use the account button in the toolbar."))

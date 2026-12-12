@@ -49,7 +49,7 @@ struct SearchView: View {
             .padding(.horizontal, 4)
             .padding(.bottom, 24)
         }
-        .overlay {
+        .pageStatus {
             if let error {
                 ContentUnavailableView("Search failed", systemImage: "magnifyingglass", description: Text(error))
             } else if results == nil {

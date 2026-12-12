@@ -50,7 +50,7 @@ struct CollectionView: View {
 
         .contentShape(.rect)
         .onTapGesture { selection.clear() }   // the page around the table, as in Finder
-        .overlay {
+        .pageStatus {
             if let error {
                 ContentUnavailableView("Couldn't load this page", systemImage: "wifi.exclamationmark",
                                        description: Text(error))

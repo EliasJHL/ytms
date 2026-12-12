@@ -109,6 +109,18 @@ extension AnyTransition {
 // MARK: macOS 26 only
 
 extension View {
+    /// A bar over the top of this view that its scroll view runs on under, the content starting below it:
+    /// a safe-area bar, so macOS draws its scroll edge blur under the bar, soft (on its own, a window's is
+    /// hard: a line under the bar). macOS 15 has no such bar: an inset, with no blur.
+    @ViewBuilder func topBar(spacing: CGFloat, @ViewBuilder _ bar: () -> some View) -> some View {
+        if #available(macOS 26, *) {
+            safeAreaBar(edge: .top, spacing: spacing, content: bar)
+                .scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            safeAreaInset(edge: .top, spacing: spacing, content: bar)
+        }
+    }
+
     /// Now Playing's round buttons: interactive Liquid Glass; on macOS 15, a material circle.
     @ViewBuilder func glassCircle() -> some View {
         if #available(macOS 26, *) {

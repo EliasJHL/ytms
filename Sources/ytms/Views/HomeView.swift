@@ -31,8 +31,8 @@ struct HomeView: View {
             .padding(.horizontal, 4)
             .padding(.bottom, 24)
         }
-        .onGeometryChange(for: Int.self) { ShelfView.columns(across: $0.size.width - 8) } action: { columns = $0 }
-        .overlay {
+        .shelfColumns($columns)
+        .pageStatus {
             if recent.isEmpty, shelves.isEmpty { feedStatus }   // with Recently played up, it goes under it
         }
         .navigationTitle(chip?.title ?? "Home")

@@ -13,6 +13,43 @@ enum SidebarItem: Hashable, Codable {
 extension EnvironmentValues {
     /// The page the main window shows: cards and links set it to open theirs.
     @Entry var page: Binding<SidebarItem>?
+    /// How far in from the scroll view's sides the page's own column is. Its scroll view runs on under the
+    /// sidebar and Up Next to the window's edges, so the blur macOS draws under the top bar spans the window;
+    /// its content is kept in the column by content margins, not the safe area (the blur stops at the safe area).
+    @Entry var pageMargins = EdgeInsets()
+}
+
+extension View {
+    /// The page's loading, empty or error state over it, centred on the page's column.
+    func pageStatus(@ViewBuilder _ status: () -> some View) -> some View {
+        modifier(PageStatus(status: status()))
+    }
+
+    /// How many shelf columns fit across the page's column, as it's resized.
+    func shelfColumns(_ columns: Binding<Int>) -> some View {
+        modifier(ShelfColumns(columns: columns))
+    }
+}
+
+private struct PageStatus<Status: View>: ViewModifier {
+    let status: Status
+    @Environment(\.pageMargins) private var margins
+
+    func body(content: Content) -> some View {
+        content.overlay { status.padding(margins) }
+    }
+}
+
+private struct ShelfColumns: ViewModifier {
+    @Binding var columns: Int
+    @Environment(\.pageMargins) private var margins
+
+    func body(content: Content) -> some View {
+        let sides = margins.leading + margins.trailing
+        content.onGeometryChange(for: Int.self) { ShelfView.columns(across: $0.size.width - 8 - sides) } action: {
+            columns = $0
+        }
+    }
 }
 
 /// The main window, laid out as in the design: the sidebar as a glass panel inset from the
@@ -24,9 +61,18 @@ struct RootView: View {
     private static let sidebarInset: CGFloat = 8
     private static let collapsedLeadingInset = WindowChrome.sideInset
 
-    /// From the page's leading edge to the window's: the sidebar's column and the insets around it.
-    private var pageReach: CGFloat {
-        4 + (showsSidebar ? Self.sidebarWidth + 3 * Self.sidebarInset : Self.collapsedLeadingInset)
+    /// From the content's leading edge (the bar's, the page's) to the window's: the sidebar's column and the
+    /// insets around it.
+    private var contentLeading: CGFloat {
+        showsSidebar ? Self.sidebarWidth + 3 * Self.sidebarInset : Self.collapsedLeadingInset
+    }
+
+    /// From the page's leading edge to the window's.
+    private var pageReach: CGFloat { 4 + contentLeading }
+
+    /// From the page's trailing edge to the window's: Up Next's column while it shows, and the inset.
+    private var pageTrailingReach: CGFloat {
+        4 + WindowChrome.sideInset + (showsUpNext ? WindowChrome.panelWidth + 16 : 0)
     }
 
     @State private var selection = SidebarItem.atLaunch
@@ -57,17 +103,64 @@ struct RootView: View {
     @Namespace private var cover
 
     var body: some View {
-        HStack(spacing: 0) {
-            if showsSidebar {
-                Sidebar(selection: $selection, query: $query, searchFocusRequest: searchFocusRequest,
-                        search: search, cover: cover, showsUpNext: $showsUpNext)
-                    .frame(width: Self.sidebarWidth)
-                    .padding(Self.sidebarInset)
-                    .followsMenuBar(reveal)   // full screen: the window buttons land in its top row
-                    .zIndex(1)   // over the page while the cover flies back into its player card
-                    .transition(.slide(from: .leading, reduceMotion: reduceMotion).animation(Self.panelAnimation))
+        ZStack(alignment: .topLeading) {
+            HStack(alignment: .top, spacing: 16) {
+                page
+                    .id(selection)
+                    .transition(.rise(reduceMotion: reduceMotion))
+                    // Its scroll view runs on under the sidebar and Up Next to the window's edges, its content
+                    // where it was (pageMargins): the blur macOS draws under the top bar spans a scroll view.
+                    .contentMargins(.leading, pageReach, for: .scrollContent)
+                    .contentMargins(.trailing, pageTrailingReach, for: .scrollContent)
+                    .environment(\.pageMargins,
+                                 EdgeInsets(top: 0, leading: pageReach, bottom: 0, trailing: pageTrailingReach))
+                    .padding(.leading, -pageReach)
+                    .padding(.trailing, -pageTrailingReach)
+                    .padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .scrollBounceBehavior(.basedOnSize)
+                    // Up Next or Sidebar coming or going: the page takes its new width at once and
+                    // only the panel moves. Animated, a grid reflowed mid-way and its cards wobbled.
+                    .transaction(value: showsUpNext) { $0.animation = nil }
+                    .transaction(value: showsSidebar) { $0.animation = nil }
+                    // The window's first focus, and again on each new page (its old one going
+                    // took focus with it): not the search field (Space would type into it) nor,
+                    // with keyboard navigation on, Shuffle. defaultFocus alone loses.
+                    .focusable()
+                    .focusEffectDisabled()
+                    .focused($pageHasFocus)
+                    // Again when it's built anew (Home, signing in at launch: its old one going took focus
+                    // with it, to the sidebar's first row). A moment after: asked for at once, it's ignored
+                    // when the deployment target is macOS 15, and focus stays where macOS put it.
+                    .task(id: pageIdentity) {
+                        await Task.yield()
+                        pageHasFocus = true
+                    }
+                    .linkDrop(.play, cornerRadius: 16)
+                if showsUpNext {
+                    // Built only while it shows: hidden, it still rebuilt on every queue change.
+                    UpNextView { showsUpNext = false }
+                        .linkDrop(.addToQueue, cornerRadius: WindowChrome.panelCornerRadius)
+                        .frame(width: WindowChrome.panelWidth)
+                        .padding(.bottom, WindowChrome.sideInset)
+                        .transition(.slide(reduceMotion: reduceMotion))
+                }
             }
-            VStack(spacing: WindowChrome.panelGap) {
+            .animation(.spring(duration: 0.4, bounce: 0.2), value: selection)
+            .overlay(alignment: .bottom) {   // above the floating bar, centred under the page
+                if !showsNowPlaying { PlaylistChangeBanner().padding(.bottom, 22) }
+            }
+            // As in the design, the floating bar runs the whole width, under Up Next too.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if style == .bar { PlayerBar(showsUpNext: $showsUpNext, cover: cover) }
+            }
+            .padding(.leading, contentLeading)
+            .padding(.trailing, WindowChrome.sideInset)
+            // The bar over the page: the page scrolls on under its glass and macOS's soft blur, its content
+            // starting below it. Stacked above the page, it stopped at the bar's edge (on macOS 26 a hard cut).
+            // On the whole window, the sidebar laid over it: macOS draws the blur only as wide as the view
+            // the bar is on.
+            .topBar(spacing: WindowChrome.panelGap) {
                 TopBar(canGoBack: !back.isEmpty, canGoForward: !forward.isEmpty,
                        goBack: { travel(from: &back, to: &forward) },
                        goForward: { travel(from: &forward, to: &back) },
@@ -80,56 +173,18 @@ struct RootView: View {
                             .padding(.horizontal, -16)
                     }
                     .followsMenuBar(reveal)
-                    .zIndex(1)   // over the page while the cover flies back into it
-                HStack(alignment: .top, spacing: 16) {
-                    page
-                        .id(selection)
-                        .transition(.rise(reduceMotion: reduceMotion))
-                        // Its scroll view runs on under the sidebar to the window's edge, its content where it
-                        // was: the blur macOS draws under the top bar spans a scroll view, so it spans the window.
-                        .safeAreaPadding(.leading, pageReach)
-                        .padding(.leading, -pageReach)
-                        .padding(.horizontal, 4)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .scrollBounceBehavior(.basedOnSize)
-                        // Up Next or Sidebar coming or going: the page takes its new width at once and
-                        // only the panel moves. Animated, a grid reflowed mid-way and its cards wobbled.
-                        .transaction(value: showsUpNext) { $0.animation = nil }
-                        .transaction(value: showsSidebar) { $0.animation = nil }
-                        // The window's first focus, and again on each new page (its old one going
-                        // took focus with it): not the search field (Space would type into it) nor,
-                        // with keyboard navigation on, Shuffle. defaultFocus alone loses.
-                        .focusable()
-                        .focusEffectDisabled()
-                        .focused($pageHasFocus)
-                        // Again when it's built anew (Home, signing in at launch: its old one going took focus
-                        // with it, to the sidebar's first row). A moment after: asked for at once, it's ignored
-                        // when the deployment target is macOS 15, and focus stays where macOS put it.
-                        .task(id: pageIdentity) {
-                            await Task.yield()
-                            pageHasFocus = true
-                        }
-                        .linkDrop(.play, cornerRadius: 16)
-                    if showsUpNext {
-                        // Built only while it shows: hidden, it still rebuilt on every queue change.
-                        UpNextView { showsUpNext = false }
-                            .linkDrop(.addToQueue, cornerRadius: WindowChrome.panelCornerRadius)
-                            .frame(width: WindowChrome.panelWidth)
-                            .padding(.bottom, WindowChrome.sideInset)
-                            .transition(.slide(reduceMotion: reduceMotion))
-                    }
-                }
-                .animation(.spring(duration: 0.4, bounce: 0.2), value: selection)
-                .overlay(alignment: .bottom) {   // above the floating bar, centred under the page
-                    if !showsNowPlaying { PlaylistChangeBanner().padding(.bottom, 22) }
-                }
-                // As in the design, the floating bar runs the whole width, under Up Next too.
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if style == .bar { PlayerBar(showsUpNext: $showsUpNext, cover: cover) }
-                }
+                    .padding(.leading, contentLeading)
+                    .padding(.trailing, WindowChrome.sideInset)
             }
-            .padding(.leading, showsSidebar ? Self.sidebarInset : Self.collapsedLeadingInset)
-            .padding(.trailing, WindowChrome.sideInset)
+            if showsSidebar {
+                Sidebar(selection: $selection, query: $query, searchFocusRequest: searchFocusRequest,
+                        search: search, cover: cover, showsUpNext: $showsUpNext)
+                    .frame(width: Self.sidebarWidth)
+                    .padding(Self.sidebarInset)
+                    .followsMenuBar(reveal)   // full screen: the window buttons land in its top row
+                    .zIndex(1)   // over the page while the cover flies back into its player card
+                    .transition(.slide(from: .leading, reduceMotion: reduceMotion).animation(Self.panelAnimation))
+            }
         }
         .animation(Self.panelAnimation, value: showsUpNext)
         .overlay(alignment: .topLeading) {

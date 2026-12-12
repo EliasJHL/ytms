@@ -34,7 +34,7 @@ struct HistoryView: View {
             .padding(.horizontal, 4)
             .padding(.bottom, 24)
         }
-        .overlay {
+        .pageStatus {
             if !account.isSignedIn {
                 ContentUnavailableView("Sign in to see your history", systemImage: "clock",
                                        description: Text("Use the account button in the toolbar."))

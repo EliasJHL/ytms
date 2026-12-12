@@ -49,8 +49,8 @@ struct ArtistView: View {
                 .padding(.bottom, 24)
             }
         }
-        .onGeometryChange(for: Int.self) { ShelfView.columns(across: $0.size.width - 8) } action: { columns = $0 }
-        .overlay {
+        .shelfColumns($columns)
+        .pageStatus {
             if let error {
                 ContentUnavailableView("Couldn't load this artist", systemImage: "wifi.exclamationmark",
                                        description: Text(error))

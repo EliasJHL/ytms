@@ -23,7 +23,7 @@ struct DownloadsView: View {
             .padding(.horizontal, 4)
             .padding(.bottom, 24)
         }
-        .overlay {
+        .pageStatus {
             if downloads.index.items.isEmpty {
                 ContentUnavailableView("No downloads yet", systemImage: "arrow.down.circle",
                                        description: Text("Download a song, an album or a playlist from its menu."))
