@@ -88,7 +88,9 @@ enum DesktopWidgets {
     private static func publish(_ snapshot: WidgetSnapshot, _ songs: [QueueItem]) async {
         for problem in await write(snapshot, songs) { devLog("widgets: \(problem)") }
         WidgetCenter.shared.reloadAllTimelines()
-        devLog("widgets: \(snapshot.isPlaying ? "playing" : "paused") \(snapshot.song?.title ?? "nothing")")
+        // The song by its video ID, as Player's lines have it.
+        let song = songs.first { $0.id.uuidString == snapshot.song?.id }?.logged ?? "nothing"
+        devLog("widgets: \(snapshot.isPlaying ? "playing" : "paused") \(song)")
     }
 
     /// Saves the covers it doesn't have yet, writes the snapshot and lets go of covers nothing shows any more:
@@ -103,7 +105,7 @@ enum DesktopWidgets {
                 let file = folder.appending(path: coverFile(song))
                 guard let url = song.artworkURL?.artwork(size: coverPixels).unboxed,
                       !FileManager.default.fileExists(atPath: file.path) else { continue }
-                if await !saveCover(from: url, to: file) { problems.append("no cover from \(url)") }
+                if await !saveCover(from: url, to: file) { problems.append("no cover from \(url.host() ?? "?")") }
             }
             try snapshot.write()
             let keep = Set(songs.map(coverFile) + [WidgetSnapshot.fileName])

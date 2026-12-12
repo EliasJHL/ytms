@@ -2,10 +2,12 @@ import AppKit
 import Foundation
 import YTMKit
 
-/// A line for the dev harness's log; a no-op in release builds.
+/// A line for the diagnostic log (Settings › Advanced), which only gets it handed over; in debug builds, for the dev
+/// harness's log too.
 @MainActor func devLog(_ line: @autoclosure () -> String) {
-    #if DEBUG
     let text = line()
+    DiagnosticLog.shared.write(text)
+    #if DEBUG
     DevTrace.note(text)
     let entry = "\(Date.now.formatted(.dateTime.hour().minute().second())) \(text)"
     DevHarness.log.append(entry)
@@ -219,7 +221,8 @@ extension DevHarness {
             "menuBar": ["type": "boolean", "description": "Click the menu bar item: opens or closes its panel"],
             "fullScreen": ["type": "boolean", "description": "The main window in full screen, or not"],
             "settings": ["type": "string",
-                         "enum": ["general", "appearance", "playback", "sound", "lyrics", "downloads", "account"],
+                         "enum": ["general", "appearance", "playback", "sound", "lyrics", "downloads", "account",
+                                  "advanced"],
                          "description": "Open Settings on this pane"],
             "account": ["type": "integer",
                         "description": "Switch to the account menu's row: 0 the first account, then its brand "

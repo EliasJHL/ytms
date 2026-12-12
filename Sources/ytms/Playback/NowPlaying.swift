@@ -68,7 +68,7 @@ extension Player {
             let pixels = Self.nowPlayingArtPixels
             var image = await url.artwork(size: pixels).coverImage(maxPixels: pixels)
             if image == nil { image = await url.unboxed.coverImage(maxPixels: pixels) }
-            guard let image else { return devLog("now playing: no cover from \(url)") }
+            guard let image else { return devLog("now playing: no cover from \(url.host() ?? "?")") }
             guard let self, self.current?.videoID == id else { return }
             Self.nowPlayingArt = (id, Self.nowPlayingArtwork(image))
             self.publishNowPlaying()

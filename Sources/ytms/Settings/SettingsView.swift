@@ -4,7 +4,7 @@ import YTMKit
 
 /// The Settings scene: toolbar tabs, each a grouped Form of stock controls.
 struct SettingsView: View {
-    enum Pane: String { case general, appearance, playback, sound, lyrics, downloads, account }
+    enum Pane: String { case general, appearance, playback, sound, lyrics, downloads, account, advanced }
 
     @AppStorage("settingsTab") private var tab = Pane.appearance
     @FocusState private var paneHasFocus: Bool
@@ -18,6 +18,7 @@ struct SettingsView: View {
             Tab("Lyrics", systemImage: "quote.bubble", value: .lyrics) { LyricsPane() }
             Tab("Downloads", systemImage: "arrow.down.to.line", value: .downloads) { DownloadsPane() }
             Tab("Accounts", systemImage: "person.crop.circle", value: .account) { AccountPane() }
+            Tab("Advanced", systemImage: "gearshape.2", value: .advanced) { AdvancedPane() }
         }
         .frame(width: 600)
         // The window's first focus, and again on each pane: with keyboard navigation on, the first

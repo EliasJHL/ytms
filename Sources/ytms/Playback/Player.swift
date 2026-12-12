@@ -236,7 +236,8 @@ extension Player {
         publishNowPlaying()
         let asked = Date.now
         askedAt = asked
-        devLog("start \(queue[i].title) [\(videoID)]")
+        let song = queue[i].logged
+        devLog("start \(song)")
         Task { [weak self] in
             guard let self else { return }
             do {
@@ -256,7 +257,7 @@ extension Player {
                 self.prepareNext()
             } catch {
                 guard gen == self.generation else { return }
-                devLog("couldn't play \(videoID): \(error)")
+                devLog("couldn't play \(song): \(error)")
                 self.lastError = error.localizedDescription
                 self.isPlaying = false
                 self.publishNowPlaying()
@@ -320,7 +321,7 @@ extension Player {
             self.load(stream, on: deck)
             self.setGains(deck: deck, to: 0)
             self.ready = (n, deck)
-            devLog("next ready: \(self.queue[n].title) (\(stream.summary))")
+            devLog("next ready: \(self.queue[n].logged) (\(stream.summary))")
             self.skipLeadingSilence(stream, on: deck, index: n)
         }
     }
@@ -390,7 +391,7 @@ extension Player {
     private func crossfade(to target: (index: Int, deck: Int), length: Double) {
         let from = active
         ready = nil
-        devLog(String(format: "crossfade %.1fs into ", length) + queue[target.index].title)
+        devLog(String(format: "crossfade %.1fs into ", length) + queue[target.index].logged)
         fade = Fade(to: target.index, length: length, fromDeck: from, toDeck: target.deck)
         decks[target.deck].play()
         let began = Date.now
@@ -584,7 +585,12 @@ extension Player {
             guard !Task.isCancelled else { return }
             self.toppingUp = nil
             self.station = page.more
-            devLog("autoplay: \(more.count) songs from \(from)")
+            devLog("autoplay: \(more.count) songs from " + {
+                switch from {
+                case .song(let id): "the radio of " + loggedSong(nil, id)
+                case .more: "the radio's next page"
+                }
+            }())
             guard !more.isEmpty else { return }
             self.queue.append(contentsOf: more)
             if self.resumeAfterTopUp, let i = self.index {

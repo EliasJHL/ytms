@@ -118,7 +118,8 @@ final class Downloads {
                     let done = try await job.run(client: ytm) { share in
                         Task { @MainActor in self.advance(id, to: share) }
                     }
-                    devLog(String(format: "downloaded %@ in %.1fs, ", song.title, Date.now.timeIntervalSince(began))
+                    let took = Date.now.timeIntervalSince(began)
+                    devLog(String(format: "downloaded %@ in %.1fs, ", loggedSong(song.title, id), took)
                            + (done.size ?? 0).formatted(.byteCount(style: .file)))
                     self.finished(done)
                 } catch {
@@ -149,7 +150,7 @@ final class Downloads {
         progress[id] = nil
         defer { pump() }
         if error is CancellationError || (error as? URLError)?.code == .cancelled { return }
-        devLog("download of \(id) failed: \(error)")
+        devLog("download of \(loggedSong(index.songs[id]?.title, id)) failed: \(error)")
         if problem == nil, let song = index.songs[id] {
             problem = "“\(song.title)” couldn't download. \(error.localizedDescription)"
         }
@@ -235,7 +236,7 @@ final class Downloads {
             guard !added.isEmpty else { continue }
             index.items[at].videoIDs = Self.unique(index.items[at].videoIDs + added.map(\.videoID))
             enqueue(added)
-            devLog("downloads: \(added.count) new in \(item.title)")
+            devLog("downloads: \(added.count) new in \(item.id)")   // its ID, not its name
         }
     }
 

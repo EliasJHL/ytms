@@ -176,7 +176,9 @@ final class PlaylistSaver {
     }
 
     /// For the log: the song, or how many.
-    private static func describe(_ ids: [String]) -> String { ids.count == 1 ? ids[0] : "\(ids.count) songs" }
+    private static func describe(_ ids: [String]) -> String {
+        ids.count == 1 ? loggedSong(nil, ids[0]) : "\(ids.count) songs"
+    }
 
     /// Offers to take `edit` back; taking it back offers to make it again (Redo), under the same name.
     private func registerUndo(of edit: Edit, _ songs: [QueueItem], _ playlist: PlaylistCard, named name: String) {

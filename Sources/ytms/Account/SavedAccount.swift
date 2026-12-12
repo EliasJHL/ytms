@@ -20,6 +20,14 @@ struct SavedAccount: Codable, Hashable, Identifiable {
     var displayName: String { name.isEmpty ? String(localized: "Your account") : name }
 }
 
+extension SavedAccount {
+    /// What says who it is: the diagnostic log never keeps it.
+    var secrets: [String] {
+        [id, name, googleID, handle, handle.map { String($0.trimmingPrefix("@")) }].compactMap(\.self)
+            + channels.flatMap { [$0.pageID, $0.name, $0.handle].compactMap(\.self) }
+    }
+}
+
 /// Whom requests go as: one of the saved accounts, as itself or as one of its brand channels.
 struct Identity: Codable, Hashable {
     let account: String

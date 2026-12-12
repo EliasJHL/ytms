@@ -10,7 +10,10 @@ final class Account {
     private(set) var info: AccountInfo?
     /// Every Google account signed in on this Mac, in the order they were added.
     private(set) var accounts: [SavedAccount] = Account.stored([SavedAccount].self, "accounts") ?? [] {
-        didSet { Self.store(accounts, "accounts") }
+        didSet {
+            Self.store(accounts, "accounts")
+            DiagnosticLog.shared.setSecrets(accounts.flatMap(\.secrets))
+        }
     }
     /// Whom requests go as, and whose library the window shows; nil signed out.
     private(set) var identity: Identity? {
@@ -33,17 +36,6 @@ final class Account {
     /// Restricted Mode as requests carry it (Settings › Account): Home reloads on it, as on signing in.
     private(set) var restrictedMode = UserDefaults.standard.bool(forKey: "restrictedMode")
 
-    /// For `.alert(isPresented:)`: dismissing the alert clears the problem.
-    var showsProblem: Bool {
-        get { problem != nil }
-        set {
-            if !newValue {
-                problem = nil
-                sessionEnded = false
-            }
-        }
-    }
-
     /// Keychain writes, in order and off the main thread and the request path: a write can wait on
     /// macOS asking whether ytms may use its own item, and nothing else should wait with it.
     nonisolated private static let saving = DispatchQueue(label: "ytms.keychain", qos: .utility)
@@ -62,6 +54,8 @@ final class Account {
     let searches = RecentSearches()
     /// Save to Playlist: its Recent, which playlists hold a song, the banner after a change.
     @ObservationIgnored private(set) lazy var saver = PlaylistSaver(account: self)
+
+    init() { DiagnosticLog.shared.setSecrets(accounts.flatMap(\.secrets)) }
 
     /// Signs back in as whoever was in use. Off the main thread: a Keychain read can wait on macOS's "allow access"
     /// dialog (every rebuild while ad-hoc signed), and the UI mustn't.
@@ -334,5 +328,19 @@ final class Account {
 
     nonisolated private static func store(_ value: some Encodable, _ key: String) {
         UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+}
+
+// Out of the class body, which is at SwiftLint's 250 lines.
+extension Account {
+    /// For `.alert(isPresented:)`: dismissing the alert clears the problem.
+    var showsProblem: Bool {
+        get { problem != nil }
+        set {
+            if !newValue {
+                problem = nil
+                sessionEnded = false
+            }
+        }
     }
 }

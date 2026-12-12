@@ -40,6 +40,11 @@ swift run ytms              # launch the app unbundled (no Dock identity; its ti
 - **Dev harness:** debug builds serve an MCP server on 127.0.0.1:47811 (`Sources/ytms/Dev/`), registered
   as `ytms-dev` in `.mcp.json`: `app_state` (player, decks, account, the `devLog` timeline), `search`, `play`,
   `control`. Use it to see what the running app is doing. It never returns credentials or the account's name.
+- **Diagnostic log** (`Sources/ytms/Diagnostics/`): `devLog` runs in release builds too. It only hands the line to
+  `DiagnosticLog`'s utility queue, which redacts it (URL queries, the home folder, emails, `PL…` playlists, the saved
+  accounts' names, handles and IDs) and appends it to `Application Support/ytms/Logs/<bundle id>.log` (3 days, 5 MB).
+  Mark a song with `loggedSong` or `QueueItem.logged`; never log searches, names or playlist titles. Settings ›
+  Advanced copies it as a JSON report (`DiagnosticReport`).
 - **Updates** (`Sources/ytms/Updates/`): `UpdateChecker` GETs the `kasvith/ytms` releases list at launch, then
   every 5 minutes (default), hourly, daily or weekly (Settings › General), against `CFBundleShortVersionString`
   (nil under `swift run` → off). A newer tag shows in the menu bar panel, dots its icon until seen and posts one
