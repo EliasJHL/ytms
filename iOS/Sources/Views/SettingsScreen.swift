@@ -19,9 +19,10 @@ struct SettingsScreen: View {
                 Toggle("Autoplay similar songs", isOn: $player.autoplay)
                 Toggle("Crossfade", isOn: $player.settings.enabled)
                 if player.settings.enabled {
-                    LabeledContent("Length") {
+                    HStack {
+                        Text("Length")
                         Slider(value: $player.settings.length, in: 1...12, step: 1)
-                        Text("\(Int(player.settings.length)) s").monospacedDigit().frame(width: 36)
+                        Text("\(Int(player.settings.length)) s").monospacedDigit().foregroundStyle(.secondary)
                     }
                     Picker("Starts", selection: $player.settings.start) {
                         Text("Where the music ends").tag(FadeStart.smart)

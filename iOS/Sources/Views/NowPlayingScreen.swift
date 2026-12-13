@@ -42,6 +42,8 @@ struct NowPlayingScreen: View {
     enum Panel { case cover, lyrics, queue }
 
     @State private var panel = Panel.cover
+    /// How far it's pulled down: past 120 pt, it closes, as Music's does.
+    @State private var pull: CGFloat = 0
     @State private var extras = SongExtras()
     @Environment(Player.self) private var player
     @Environment(Account.self) private var account
@@ -51,6 +53,7 @@ struct NowPlayingScreen: View {
     var body: some View {
         VStack(spacing: 18) {
             Capsule().fill(.secondary).frame(width: 40, height: 5).padding(.top, 8)
+                .accessibilityHidden(true)
             Group {
                 switch panel {
                 case .cover: cover
@@ -72,7 +75,30 @@ struct NowPlayingScreen: View {
         .tint(.white)
         .background { backdrop }
         .environment(\.colorScheme, .dark)
+        .offset(y: pull)
+        .gesture(
+            DragGesture(minimumDistance: 20)
+                .onChanged { pull = max(0, $0.translation.height) }
+                .onEnded { drag in
+                    if drag.translation.height > 120 || drag.predictedEndTranslation.height > 400 {
+                        dismiss()
+                    } else {
+                        withAnimation(.spring) { pull = 0 }
+                    }
+                },
+            isEnabled: panel == .cover
+        )
+        .accessibilityAction(.escape) { dismiss() }
         .onChange(of: player.current == nil) { _, gone in if gone { dismiss() } }
+        #if DEBUG
+        .onAppear {
+            switch UserDefaults.standard.string(forKey: "ytmsPanel") {
+            case "lyrics": panel = .lyrics
+            case "queue": panel = .queue
+            default: break
+            }
+        }
+        #endif
     }
 
     /// The cover, blurred huge behind everything.

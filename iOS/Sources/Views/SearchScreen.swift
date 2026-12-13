@@ -29,6 +29,9 @@ struct SearchScreen: View {
             if typed.isEmpty { query = nil }
         }
         .task(id: text) { await suggest() }
+        #if DEBUG
+        .onAppear { if let q = UserDefaults.standard.string(forKey: "ytmsSearch"), query == nil { run(q) } }
+        #endif
     }
 
     private var suggestionList: some View {
@@ -91,8 +94,12 @@ private struct SuggestionHit: View {
                         Text(item.title).lineLimit(1)
                         Text(item.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                 }
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
         }
     }
 }
@@ -120,10 +127,9 @@ struct SearchResultsView: View {
                 ForEach(results?.sections ?? []) { section in
                     if section.items.allSatisfy({ $0.track != nil }) {
                         trackList(section.title, section.items.compactMap(\.track))
-                    } else if filter != nil {
-                        itemList(section.title, section.items)
                     } else {
-                        ShelfSection(shelf: section)
+                        // "All" gives one untitled section of everything mixed: a list reads better on a phone.
+                        itemList(section.title, section.items)
                     }
                 }
                 if !more.isEmpty {

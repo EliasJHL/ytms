@@ -166,6 +166,7 @@ struct CollectionHeader<MenuItems: View>: View {
     let shuffle: () -> Void
     @ViewBuilder let menuItems: MenuItems
     @State private var showsSummary = false
+    @Environment(Router.self) private var router
 
     var body: some View {
         VStack(spacing: 10) {
@@ -175,11 +176,10 @@ struct CollectionHeader<MenuItems: View>: View {
                 .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
             Text(title).font(.title2.bold()).multilineTextAlignment(.center)
             if let artist = by.first(where: { $0.browseID != nil }), let id = artist.browseID {
-                NavigationLink(value: Page.artist(id)) {
-                    Text(by.map(\.name).joined(separator: ", ")).font(.headline)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                // A button, not a NavigationLink: in a List row a link takes the whole row, Play and Shuffle with it.
+                Button(by.map(\.name).joined(separator: ", ")) { router.open(.artist(id)) }
+                    .font(.headline)
+                    .buttonStyle(.borderless)
             }
             if !kicker.isEmpty {
                 Text(kicker).font(.subheadline).foregroundStyle(.secondary)

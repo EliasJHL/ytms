@@ -30,9 +30,7 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory {
-            MiniPlayer()
-        }
+        .modifier(MiniPlayerAccessory(isShown: player.current != nil))
         .fullScreenCover(isPresented: $router.showsNowPlaying) {
             NowPlayingScreen()
         }
@@ -46,12 +44,48 @@ struct RootView: View {
         .alert("Couldn't Download", isPresented: $downloads.showsProblem, presenting: downloads.problem) { _ in
             Button("OK", role: .cancel) {}
         } message: { Text($0) }
+        #if DEBUG
+        .task { await openFromLaunchArguments() }
+        #endif
         .onChange(of: account.hasRestored) { _, restored in
             guard restored, !offeredSignIn, account.accounts.isEmpty else { return }
             offeredSignIn = true
             signingIn = true
         }
     }
+
+    #if DEBUG
+    /// `-ytmsTab library`, `-ytmsOpen artist:UC…|collection:VL…|liked|history|downloads|settings`,
+    /// `-ytmsNowPlaying YES` (`-ytmsPanel lyrics|queue`): screens to look at in the simulator.
+    private func openFromLaunchArguments() async {
+        let args = UserDefaults.standard
+        offeredSignIn = true
+        switch args.string(forKey: "ytmsTab") {
+        case "explore": router.tab = .explore
+        case "library": router.tab = .library
+        case "search": router.tab = .search
+        default: break
+        }
+        if let open = args.string(forKey: "ytmsOpen") {
+            let (kind, id) = (open.prefix { $0 != ":" }, String(open.drop { $0 != ":" }.dropFirst()))
+            let page: Page? = switch kind {
+            case "artist": .artist(id)
+            case "collection": .collection(id)
+            case "liked": .liked
+            case "history": .history
+            case "downloads": .downloads
+            case "settings": .settings
+            case "albums": .library(.albums)
+            default: nil
+            }
+            if let page { router.open(page) }
+        }
+        if args.bool(forKey: "ytmsNowPlaying") {
+            try? await Task.sleep(for: .seconds(6))
+            router.showsNowPlaying = true
+        }
+    }
+    #endif
 
     private func stack(_ tab: Router.Tab, @ViewBuilder _ root: () -> some View) -> some View {
         NavigationStack(path: router.path(tab)) {
@@ -63,5 +97,18 @@ struct RootView: View {
     private struct Songs: Identifiable {
         let items: [QueueItem]
         var id: [UUID] { items.map(\.id) }
+    }
+}
+
+/// The mini player over the tab bar; from iOS 26.1, only while there's a song.
+private struct MiniPlayerAccessory: ViewModifier {
+    let isShown: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content.tabViewBottomAccessory(isEnabled: isShown) { MiniPlayer() }
+        } else {
+            content.tabViewBottomAccessory { MiniPlayer() }
+        }
     }
 }
