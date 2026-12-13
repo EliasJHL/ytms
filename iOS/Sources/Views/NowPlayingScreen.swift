@@ -103,20 +103,26 @@ struct NowPlayingScreen: View {
 
     /// The cover, blurred huge behind everything.
     private var backdrop: some View {
-        ZStack {
-            Color.black
-            ArtworkView(url: player.current?.artworkURL?.artwork(size: 200))
-                .scaleEffect(1.6)
-                .blur(radius: 60)
-                .opacity(0.7)
-            Color.black.opacity(0.25)
-        }
-        .ignoresSafeArea()
+        Color.black
+            .overlay {
+                ArtworkView(url: player.current?.artworkURL?.artwork(size: 200))
+                    .scaleEffect(1.6)
+                    .blur(radius: 60)
+                    .opacity(0.7)
+            }
+            .overlay { Color.black.opacity(0.25) }
+            .clipped()
+            .ignoresSafeArea()
     }
 
+    /// A song's square cover, or a video's whole 16:9 picture. Bounded by Color.clear: a filled image draws past
+    /// its own frame, and a 16:9 one asked to fill a square pushed the whole screen out past its sides.
     private var cover: some View {
-        ArtworkView(url: player.current?.artworkURL?.artwork(size: 1200), fallback: player.current?.artworkURL)
-            .aspectRatio(1, contentMode: .fit)
+        Color.clear
+            .aspectRatio(player.current?.isVideo == true ? 16 / 9 : 1, contentMode: .fit)
+            .overlay {
+                ArtworkView(url: player.current?.artworkURL?.artwork(size: 1200), fallback: player.current?.artworkURL)
+            }
             .clipShape(.rect(cornerRadius: 14))
             .shadow(color: .black.opacity(0.4), radius: 24, y: 12)
             .scaleEffect(player.isPlaying ? 1 : 0.86)

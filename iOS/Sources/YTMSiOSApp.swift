@@ -108,7 +108,7 @@ struct YTMSiOSApp: App {
     /// `-ytmsPlay <search>` plays the first song found: the simulator has no hands to tap with.
     private func playFromLaunchArgument() async {
         guard let query = UserDefaults.standard.string(forKey: "ytmsPlay"),
-              let found = try? await ytm.search(query, filter: .songs),
+              let found = try? await ytm.search(query, filter: UserDefaults.standard.bool(forKey: "ytmsVideo") ? .videos : .songs),
               let track = found.sections.flatMap(\.items).compactMap(\.track).first else { return }
         devLog("launch argument: playing a song")
         player.play([QueueItem(track)], from: query)

@@ -54,7 +54,7 @@ struct ArtistScreen: View {
     private func hero(_ artist: ArtistPage) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Color.clear
-                .aspectRatio(1, contentMode: .fit)
+                .aspectRatio(4 / 3, contentMode: .fit)
                 .overlay {
                     ArtworkView(url: (artist.banner.isEmpty ? artist.portrait : artist.banner).url(atLeast: 1080))
                 }
