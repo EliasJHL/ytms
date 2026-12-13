@@ -97,7 +97,7 @@ export const guides: Guide[] = [
       heading: 'Or use a real Mac app',
       body: [
         'ytms is a YouTube Music app built for macOS with SwiftUI: Liquid Glass, a player in the toolbar like Apple’s Music, crossfade, gapless albums, synced lyrics, offline downloads, and a menu bar player. It signs in to your own YouTube Music account and talks to YouTube Music directly.',
-        `It’s free, open source, and needs macOS ${minMacOS} or later on Apple silicon.`,
+        `It’s free, open source, and needs macOS ${minMacOS} or later, on Apple silicon or Intel.`,
       ],
       show: 'window',
     },
@@ -243,7 +243,7 @@ export const guides: Guide[] = [
           'Click Sign In… and sign in to your YouTube Music account on Google’s own page.',
         ],
         body: [
-          `ytms needs macOS ${minMacOS} or later on a Mac with Apple silicon. The quickest way in is one line in Terminal. Or download the .dmg from GitHub Releases, drag ytms to Applications, then run xattr -c /Applications/ytms.app once in Terminal, because ytms isn’t notarized.`,
+          `ytms needs macOS ${minMacOS} or later, on a Mac with Apple silicon or Intel. The quickest way in is one line in Terminal. Or download the .dmg for your Mac from GitHub Releases, drag ytms to Applications, then run xattr -c /Applications/ytms.app once in Terminal, because ytms isn’t notarized.`,
         ],
       },
       {
@@ -265,7 +265,7 @@ export const guides: Guide[] = [
     ytms: {
       heading: 'Your music, on your Mac',
       body: [
-        `ytms is a free, open-source YouTube Music app for the Mac, written in Swift. Besides downloads, it crossfades between songs, keeps albums gapless, shows synced lyrics and puts a player in the menu bar. It needs macOS ${minMacOS} or later on Apple silicon.`,
+        `ytms is a free, open-source YouTube Music app for the Mac, written in Swift. Besides downloads, it crossfades between songs, keeps albums gapless, shows synced lyrics and puts a player in the menu bar. It needs macOS ${minMacOS} or later, on Apple silicon or Intel.`,
       ],
       show: 'window',
     },
@@ -376,7 +376,7 @@ export const guides: Guide[] = [
     ytms: {
       heading: 'Your music, on your profile',
       body: [
-        `ytms is a free, open-source YouTube Music app for the Mac, written in Swift. Discord status is one switch in Settings › General, off until you turn it on. It needs macOS ${minMacOS} or later on Apple silicon.`,
+        `ytms is a free, open-source YouTube Music app for the Mac, written in Swift. Discord status is one switch in Settings › General, off until you turn it on. It needs macOS ${minMacOS} or later, on Apple silicon or Intel.`,
       ],
       show: 'window',
     },
@@ -421,7 +421,7 @@ export const guides: Guide[] = [
     ytms: {
       heading: 'Now Playing, right on your desktop',
       body: [
-        `ytms is a free, open-source YouTube Music app for the Mac, written in Swift, with a menu bar player, a mini player and desktop widgets. It needs macOS ${minMacOS} or later on Apple silicon.`,
+        `ytms is a free, open-source YouTube Music app for the Mac, written in Swift, with a menu bar player, a mini player and desktop widgets. It needs macOS ${minMacOS} or later, on Apple silicon or Intel.`,
       ],
       show: 'widgets',
     },

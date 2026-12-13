@@ -51,7 +51,7 @@ const jsonLd = {
       applicationCategory: 'MultimediaApplication',
       applicationSubCategory: 'Music player',
       operatingSystem: 'macOS',
-      softwareRequirements: `macOS ${minMacOS} or later, Apple silicon`,
+      softwareRequirements: `macOS ${minMacOS} or later, Apple silicon or Intel`,
       softwareVersion: release?.version,
       datePublished: firstReleased,
       dateModified: release?.date,
@@ -103,7 +103,7 @@ const btn = 'inline-flex items-center justify-center gap-2 rounded-full px-5 py-
       ytms is a free, open-source YouTube Music app for macOS, written in pure Swift: Liquid Glass, crossfade, gapless albums, synced lyrics and offline downloads.
     </p>
     <InstallCard class="rise mt-9" style="animation-delay:240ms" />
-    <p class="rise mt-4 text-sm text-muted" style="animation-delay:320ms">Free and open source (MIT). Needs macOS {minMacOS} or later on Apple silicon.</p>
+    <p class="rise mt-4 text-sm text-muted" style="animation-delay:320ms">Free and open source (MIT). Needs macOS {minMacOS} or later, on Apple silicon or Intel.</p>
   </section>
 
   <!-- The window pins under the header while the scroll plays it through (MiniPlayer.astro's script): it lies

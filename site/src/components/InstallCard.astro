@@ -34,7 +34,7 @@ const checks = ['Installs to Applications', 'Verifies the download', 'Run it aga
     {checks.map((c) => <li class="flex items-center gap-1.5"><Icon name="check" class="ic size-3.5 text-tint [stroke-width:2.6]" />{c}</li>)}
   </ul>
 
-  <p class="px-2.5 pb-2 pt-2.5 text-[13px] leading-relaxed text-muted">Prefer a .dmg? Get it from <a href={site.download} class="text-fg underline underline-offset-4">GitHub Releases</a>, then run <code class={code}>xattr -c /Applications/ytms.app</code> once, because ytms isn’t notarized.</p>
+  <p class="px-2.5 pb-2 pt-2.5 text-[13px] leading-relaxed text-muted">Prefer a .dmg? Get the one for your Mac (Apple silicon or Intel) from <a href={site.download} class="text-fg underline underline-offset-4">GitHub Releases</a>, then run <code class={code}>xattr -c /Applications/ytms.app</code> once, because ytms isn’t notarized.</p>
 </div>
 
 <style>

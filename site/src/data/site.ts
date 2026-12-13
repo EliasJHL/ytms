@@ -81,7 +81,7 @@ export const site = {
   description:
     'ytms is a free, open-source YouTube Music app for Mac, written in pure Swift, with crossfade, gapless albums, synced lyrics, offline downloads and Liquid Glass.',
   summary:
-    'ytms is a free, open-source, unofficial YouTube Music app for macOS, written in pure Swift with SwiftUI. It crossfades between songs (1 to 12 seconds, with three fade curves) and keeps albums gapless, shows synced lyrics over the album’s moving colours, downloads songs, albums and playlists to play offline, and fits into macOS: media keys, Control Center, AirPlay, a menu bar player, a mini player, a Dock menu and Discord status. It needs macOS ' + minMacOS + ' or later on an Apple silicon Mac.',
+    'ytms is a free, open-source, unofficial YouTube Music app for macOS, written in pure Swift with SwiftUI. It crossfades between songs (1 to 12 seconds, with three fade curves) and keeps albums gapless, shows synced lyrics over the album’s moving colours, downloads songs, albums and playlists to play offline, and fits into macOS: media keys, Control Center, AirPlay, a menu bar player, a mini player, a Dock menu and Discord status. It needs macOS ' + minMacOS + ' or later, on an Apple silicon or Intel Mac.',
   keywords: ['YouTube Music', 'YouTube Music app for Mac', 'YouTube Music desktop app', 'YouTube Music client', 'macOS', 'music player', 'crossfade', 'gapless', 'synced lyrics', 'offline downloads', 'Liquid Glass', 'Swift', 'open source'],
   repo: 'https://github.com/kasvith/ytms',
   releases: 'https://github.com/kasvith/ytms/releases',
@@ -219,7 +219,7 @@ export const highlights = ([
 export const faqs: { q: string; a: string }[] = [
   {
     q: 'How do I install ytms?',
-    a: `Paste ${site.install} in Terminal. It installs ytms to Applications and opens it. Or download the .dmg from GitHub Releases, move ytms to Applications, then run xattr -c /Applications/ytms.app once, because ytms isn’t notarized.`,
+    a: `Paste ${site.install} in Terminal. It installs ytms to Applications and opens it. Or download the .dmg for your Mac (Apple silicon or Intel) from GitHub Releases, move ytms to Applications, then run xattr -c /Applications/ytms.app once, because ytms isn’t notarized.`,
   },
   {
     q: 'How do I update ytms?',
@@ -243,7 +243,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: 'Which Macs does it run on?',
-    a: `macOS ${minMacOS} or later, on a Mac with Apple silicon. Liquid Glass needs macOS 26; on macOS 15 the glass is a frosted material. There’s no version for Intel Macs, iPhone, iPad, Windows or Linux.`,
+    a: `macOS ${minMacOS} or later, on a Mac with Apple silicon or Intel, each with its own download. Liquid Glass needs macOS 26; on macOS 15 the glass is a frosted material. There’s no version for iPhone, iPad, Windows or Linux.`,
   },
   {
     q: 'How does crossfade work in ytms?',

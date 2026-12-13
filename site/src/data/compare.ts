@@ -11,7 +11,7 @@ import { anonymousStreams, opusStreams, minMacOS, shipped } from './site';
 
 export const features: { id: string; label: string; ytms: string }[] = [
   { id: 'kind', label: 'What it is', ytms: 'A native Mac app in Swift and SwiftUI, with no web view' },
-  { id: 'platforms', label: 'Runs on', ytms: `macOS ${minMacOS} or later, on Apple silicon` },
+  { id: 'platforms', label: 'Runs on', ytms: `macOS ${minMacOS} or later, on Apple silicon or Intel` },
   { id: 'crossfade', label: 'Crossfade', ytms: '1 to 12 seconds, with Equal power, Linear or S-curve; albums stay gapless' },
   { id: 'lyrics', label: 'Lyrics', ytms: 'Synced line by line, from LRCLib or YouTube Music' },
   { id: 'offline', label: 'Downloads', ytms: 'Songs, albums and playlists, to play offline' },
@@ -85,14 +85,14 @@ export const competitors: Competitor[] = [
     keep: {
       heading: 'Pear Desktop goes everywhere. ytms is made for the Mac.',
       body: [
-        'Pear Desktop runs on Windows, macOS and Linux, on Intel Macs too, and its plugins go further than ytms in places: an equalizer, SponsorBlock, scrobbling and a downloader that saves audio files. If you need any of those, or you’re not on a Mac, it’s a good choice.',
+        'Pear Desktop runs on Windows, macOS and Linux, and its plugins go further than ytms in places: an equalizer, SponsorBlock, scrobbling and a downloader that saves audio files. If you need any of those, or you’re not on a Mac, it’s a good choice.',
         'ytms is for a Mac running macOS ' + minMacOS + ' or later. Its interface is SwiftUI, not a web page, so it looks and behaves like a Mac app: Liquid Glass, a player in the toolbar like Music’s, a menu bar player, a Dock menu, Control Center and AirPlay. Crossfade, gapless albums, synced lyrics and offline downloads are part of the app rather than plugins.',
       ],
     },
     faqs: [
       { q: 'Is Pear Desktop the same as th-ch/youtube-music?', a: 'Yes. The project was renamed Pear Desktop in September 2025 and moved to github.com/pear-devs/pear-desktop; the old address redirects there.' },
       { q: 'Does ytms use Electron or a web view?', a: 'No. ytms is written in Swift with SwiftUI and Apple’s frameworks, and plays audio with AVFoundation.' },
-      { q: 'Does ytms run on Windows or Linux?', a: `No. ytms is Mac only: macOS ${minMacOS} or later, on Apple silicon.` },
+      { q: 'Does ytms run on Windows or Linux?', a: `No. ytms is Mac only: macOS ${minMacOS} or later, on Apple silicon or Intel.` },
     ],
     values: {
       kind: 'An Electron app that wraps the YouTube Music website, with plugins',
@@ -118,13 +118,13 @@ export const competitors: Competitor[] = [
     keep: {
       heading: 'ytm-rs does more. ytms feels like a Mac app.',
       body: [
-        'ytm-rs has more features today: a 10-band equalizer, word-by-word lyrics with translations, a crossfade that starts where a song’s music ends, Listen together, Spotify playlist transfer, Last.fm and ListenBrainz scrobbling, and 30 themes. It runs on Windows and Linux, and on Macs back to macOS 11, Intel included. If you want those, use it.',
+        'ytm-rs has more features today: a 10-band equalizer, word-by-word lyrics with translations, a crossfade that starts where a song’s music ends, Listen together, Spotify playlist transfer, Last.fm and ListenBrainz scrobbling, and 30 themes. It runs on Windows and Linux, and on Macs back to macOS 11. If you want those, use it.',
         'ytms is for people who want their music app to be a Mac app. Its interface is SwiftUI, so it uses the Mac’s own controls, Liquid Glass, the toolbar, the menu bar, the Dock menu and Control Center, and follows your Mac’s appearance and accessibility settings. It’s MIT licensed; ytm-rs is GPL-3.0.',
       ],
     },
     faqs: [
       { q: 'Are ytms and ytm-rs related?', a: 'No, they’re separate projects by different people. Both are open source and talk to YouTube Music directly, without a web view for the interface.' },
-      { q: 'Which one should I use on an Intel Mac?', a: 'ytm-rs. ytms needs macOS ' + minMacOS + ' or later on Apple silicon; ytm-rs has builds for Intel and Apple silicon Macs on macOS 11 or later.' },
+      { q: 'Which one should I use on an older Mac?', a: 'ytm-rs, if your Mac can’t run macOS ' + minMacOS + '. ytms needs macOS ' + minMacOS + ' or later, on Apple silicon or Intel; ytm-rs has builds for Intel and Apple silicon Macs on macOS 11 or later.' },
       { q: 'Is either one notarized?', a: 'No. Neither is notarized, so macOS blocks the first launch of a copy downloaded in a browser until you clear its quarantine flag. ytms’s Terminal install avoids that, because curl doesn’t add the flag.' },
     ],
     values: {
@@ -151,8 +151,8 @@ export const competitors: Competitor[] = [
     keep: {
       heading: 'ytmdesktop runs everywhere. ytms is made for the Mac.',
       body: [
-        'ytmdesktop runs on Windows, Linux and Macs with Intel or Apple silicon, and does things ytms doesn’t: Last.fm scrobbling, custom CSS, global shortcuts, and a Companion Server that lets other apps and devices control it. If you need those, or you’re not on a Mac, it’s a good choice.',
-        'ytms is for a Mac running macOS ' + minMacOS + ' or later on Apple silicon. Its interface is SwiftUI, not a web page, so it uses the Mac’s own controls, Liquid Glass, the menu bar, the Dock menu, Control Center and AirPlay. It crossfades between songs, keeps albums gapless and downloads music to play offline, none of which ytmdesktop’s documentation lists. It’s MIT licensed; ytmdesktop is GPL-3.0.',
+        'ytmdesktop runs on Windows, Linux and macOS, and does things ytms doesn’t: Last.fm scrobbling, custom CSS, global shortcuts, and a Companion Server that lets other apps and devices control it. If you need those, or you’re not on a Mac, it’s a good choice.',
+        'ytms is for a Mac running macOS ' + minMacOS + ' or later, Apple silicon or Intel. Its interface is SwiftUI, not a web page, so it uses the Mac’s own controls, Liquid Glass, the menu bar, the Dock menu, Control Center and AirPlay. It crossfades between songs, keeps albums gapless and downloads music to play offline, none of which ytmdesktop’s documentation lists. It’s MIT licensed; ytmdesktop is GPL-3.0.',
       ],
     },
     faqs: [
