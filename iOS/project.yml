@@ -46,6 +46,7 @@ targets:
       - path: ../Sources/ytms/CatalogModels.swift
       - path: ../Sources/ytms/Views/RecentSearches.swift
       - path: ../Sources/ytms/Views/ArtworkView.swift
+      - path: ../Sources/ytms/Views/Shimmer.swift
       - path: ../Sources/ytms/Settings/LyricsTextSize.swift
       - path: ../Sources/ytms/Views/NowPlaying/LyricsPanel.swift
       - path: ../Sources/ytms/Views/NowPlaying/LyricsSource.swift
@@ -53,6 +54,10 @@ targets:
       - path: ../Sources/ytms/Views/NowPlaying/SongExtras.swift
       - path: ../Sources/ytms/Views/NowPlaying/SyncedLyricLine.swift
       - path: ../Sources/ytms/Views/NowPlaying/SyncedLyrics.swift
+      - path: ../Sources/ytms/Views/NowPlaying/RelatedPanel.swift
+      - path: ../Sources/ytms/Views/NowPlaying/RelatedShelf.swift
+      - path: ../Sources/ytms/Views/Comments
+        excludes: [CommentWords.swift, CommentText.swift]
     dependencies:
       - package: ytms
         product: YTMKit

@@ -39,12 +39,13 @@ struct MiniPlayer: View {
 
 /// Now Playing, full screen: the cover (or the lyrics, or Up Next), the song, the playhead, the controls.
 struct NowPlayingScreen: View {
-    enum Panel { case cover, lyrics, queue }
+    enum Panel { case cover, lyrics, queue, related, comments }
 
     @State private var panel = Panel.cover
     /// How far it's pulled down: past 120 pt, it closes, as Music's does.
     @State private var pull: CGFloat = 0
     @State private var extras = SongExtras()
+    @State private var comments = SongComments()
     @Environment(Player.self) private var player
     @Environment(Account.self) private var account
     @Environment(Router.self) private var router
@@ -61,6 +62,8 @@ struct NowPlayingScreen: View {
                 case .cover: cover
                 case .lyrics: LyricsPanel(extras: extras).environment(\.colorScheme, .dark)
                 case .queue: QueuePanel()
+                case .related: RelatedPanel(extras: extras)
+                case .comments: CommentsPanel(extras: extras, comments: comments)
                 }
             }
             .frame(maxHeight: .infinity)
@@ -74,7 +77,6 @@ struct NowPlayingScreen: View {
         .padding(.horizontal, 24)
         .padding(.bottom, 12)
         .foregroundStyle(.white)
-        .tint(.white)
         .background { backdrop }
         .environment(\.colorScheme, .dark)
         .offset(y: pull)
@@ -97,6 +99,8 @@ struct NowPlayingScreen: View {
             switch UserDefaults.standard.string(forKey: "ytmsPanel") {
             case "lyrics": panel = .lyrics
             case "queue": panel = .queue
+            case "related": panel = .related
+            case "comments": panel = .comments
             default: break
             }
         }
@@ -197,7 +201,11 @@ struct NowPlayingScreen: View {
             HStack {
                 panelButton(.lyrics, "Lyrics", "quote.bubble")
                 Spacer()
+                panelButton(.comments, "Comments", "text.bubble")
+                Spacer()
                 RoutePicker().frame(width: 44, height: 44)
+                Spacer()
+                panelButton(.related, "Related", "square.grid.2x2")
                 Spacer()
                 panelButton(.queue, "Up Next", "list.bullet")
             }
