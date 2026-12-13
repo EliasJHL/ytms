@@ -47,6 +47,7 @@ targets:
       - path: ../Sources/ytms/Views/RecentSearches.swift
       - path: ../Sources/ytms/Views/ArtworkView.swift
       - path: ../Sources/ytms/Views/Shimmer.swift
+      - path: ../Sources/ytms/Links/LinkAction.swift
       - path: ../Sources/ytms/Views/Collection/PlaylistSongs.swift
       - path: ../Sources/ytms/Settings/LyricsTextSize.swift
       - path: ../Sources/ytms/Views/NowPlaying/LyricsPanel.swift
@@ -78,6 +79,10 @@ targets:
       path: Resources/Info.plist
       properties:
         UIBackgroundModes: [audio]
+        # ytms://open?url=<a YouTube or YouTube Music link>, for Shortcuts and the share sheet's Open in.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.eliasjhl.ytms
+            CFBundleURLSchemes: [ytms]
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         # OpusServer serves Opus to AVPlayer as HLS from 127.0.0.1.

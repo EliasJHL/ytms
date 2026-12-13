@@ -38,6 +38,7 @@ struct RootView: View {
             SaveToPlaylistSheet(songs: $0.items)
         }
         .sheet(isPresented: $signingIn) { SignInSheet() }
+        .onOpenURL { router.handle($0) }
         .alert("Something went wrong", isPresented: $account.showsProblem, presenting: account.problem) { _ in
             Button("OK", role: .cancel) {}
         } message: { Text($0) }
@@ -79,6 +80,10 @@ struct RootView: View {
             default: nil
             }
             if let page { router.open(page) }
+        }
+        if let link = args.string(forKey: "ytmsLink") {
+            router.tab = .search
+            router.link = link
         }
         if args.bool(forKey: "ytmsNowPlaying") {
             try? await Task.sleep(for: .seconds(6))

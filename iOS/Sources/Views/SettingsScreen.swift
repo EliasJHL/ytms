@@ -92,13 +92,36 @@ struct SettingsScreen: View {
                             }
                         }
                         Spacer()
-                        if account.identity?.account == saved.id {
+                        if account.identity == Identity(account: saved.id) {
                             Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
                         }
                     }
                 }
                 .swipeActions {
                     Button("Sign Out", role: .destructive) { Task { await account.signOut(saved.id) } }
+                }
+                // Its brand channels: the same Google account, going as one of the channels it manages.
+                ForEach(saved.channels, id: \.pageID) { channel in
+                    Button {
+                        Task { await account.use(Identity(account: saved.id, pageID: channel.pageID)) }
+                    } label: {
+                        HStack(spacing: 12) {
+                            ArtworkView(url: channel.photo?.artwork(size: 96))
+                                .frame(width: 30, height: 30)
+                                .clipShape(.circle)
+                            VStack(alignment: .leading) {
+                                Text(channel.name).foregroundStyle(.primary)
+                                if let handle = channel.handle {
+                                    Text(handle).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            if account.identity == Identity(account: saved.id, pageID: channel.pageID) {
+                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                            }
+                        }
+                        .padding(.leading, 28)
+                    }
                 }
             }
             Button(account.accounts.isEmpty ? "Sign In to YouTube Music" : "Add Another Account",

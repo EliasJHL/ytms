@@ -54,6 +54,18 @@ final class Router {
     var showsNowPlaying = false
     /// The songs Add to Playlist's sheet is open for.
     var savingToPlaylist: [QueueItem]?
+    /// A link opened from outside (`ytms://open?url=…`), for Search to look up.
+    var link: String?
+
+    /// `ytms://open?url=…`: Search shows what the link plays or opens.
+    func handle(_ url: URL) {
+        guard url.scheme == "ytms",
+              let link = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first(where: { $0.name == "url" })?.value else { return }
+        showsNowPlaying = false
+        tab = .search
+        self.link = link
+    }
 
     func path(_ tab: Tab) -> Binding<NavigationPath> {
         Binding { self.paths[tab] ?? NavigationPath() } set: { self.paths[tab] = $0 }

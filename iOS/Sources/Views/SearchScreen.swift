@@ -8,7 +8,10 @@ struct SearchScreen: View {
     @State private var query: String?
     @State private var queries: [String] = []
     @State private var hits: [ShelfItem] = []
+    /// What a link typed or pasted plays or opens, looked up here: a List row's own task kept being restarted.
+    @State private var linkTarget: Result<LinkTarget, any Error>?
     @Environment(Account.self) private var account
+    @Environment(Router.self) private var router
 
     var body: some View {
         Group {
@@ -24,11 +27,29 @@ struct SearchScreen: View {
         .navigationTitle(query ?? "Search")
         .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: "Songs, albums, artists")
-        .onSubmit(of: .search) { run(text) }
+        .onSubmit(of: .search) { if YouTubeLink(text) == nil { run(text) } }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                // A link copied in YouTube or anywhere: pasted, it shows what it plays or opens.
+                PasteButton(payloadType: String.self) { strings in
+                    guard let pasted = strings.first else { return }
+                    query = nil
+                    text = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                .labelStyle(.iconOnly)
+            }
+        }
+        .onChange(of: router.link, initial: true) { _, link in
+            guard let link else { return }
+            query = nil
+            text = link
+            router.link = nil
+        }
         .onChange(of: text) { _, typed in
             if typed.isEmpty { query = nil }
         }
         .task(id: text) { await suggest() }
+        .task(id: YouTubeLink(text)) { await lookUp(YouTubeLink(text)) }
         #if DEBUG
         .onAppear { if let q = UserDefaults.standard.string(forKey: "ytmsSearch"), query == nil { run(q) } }
         #endif
@@ -36,6 +57,9 @@ struct SearchScreen: View {
 
     private var suggestionList: some View {
         List {
+            if YouTubeLink(text) != nil {
+                LinkRow(target: linkTarget)
+            }
             ForEach(account.searches.matching(text), id: \.self) { recent in
                 Button { run(recent) } label: {
                     Label(recent, systemImage: "clock.arrow.circlepath")
@@ -61,6 +85,17 @@ struct SearchScreen: View {
         text = q
         account.searches.add(q)
         query = q
+    }
+
+    private func lookUp(_ link: YouTubeLink?) async {
+        linkTarget = nil
+        guard let link else { return }
+        do {
+            linkTarget = .success(try await ytm.open(link))
+        } catch is CancellationError {
+        } catch {
+            linkTarget = .failure(error)
+        }
     }
 
     private func suggest() async {
@@ -246,5 +281,49 @@ struct SearchResultsView: View {
         guard let page = try? await ytm.search(continuation: token) else { return }
         more += page.sections.flatMap(\.items)
         continuation = page.continuation
+    }
+}
+
+/// A YouTube or YouTube Music link typed or pasted into Search: what it plays or opens, and what can be done with it.
+private struct LinkRow: View {
+    let target: Result<LinkTarget, any Error>?
+    @Environment(Player.self) private var player
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        switch target {
+        case .success(let target)?:
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    ArtworkView(url: target.item.thumbnails.url(atLeast: 120))
+                        .frame(width: 56, height: 56)
+                        .clipShape(target.item.isArtist ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 6)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(target.item.title).font(.headline).lineLimit(2)
+                        Text(target.kind).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                ScrollView(.horizontal) {
+                    HStack {
+                        ForEach(target.actions, id: \.self) { action in
+                            Button(action.title, systemImage: action.symbol) {
+                                target.perform(action, on: player) { item in
+                                    if let page = item.destination { router.open(page) }
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+        case .failure(let error)?:
+            Label(linkFailure(error), systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.secondary)
+        case nil:
+            Label("Looking up the link…", systemImage: "link")
+                .foregroundStyle(.secondary)
+        }
     }
 }

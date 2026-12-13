@@ -48,7 +48,7 @@ extension LinkTarget {
 
     /// A song plays as clicking one does, replacing the queue: among the list the link names, if any. An album
     /// or playlist plays, shuffles or joins Up Next with all its songs: a long playlist's other pages first.
-    @MainActor func perform(_ action: LinkAction, on player: Player, open: (SidebarItem) -> Void) {
+    @MainActor func perform(_ action: LinkAction, on player: Player, opening open: (ShelfItem) -> Void) {
         if case .track(let track) = item {
             switch action {
             case .playNext: player.playNext([QueueItem(track)])
@@ -60,7 +60,7 @@ extension LinkTarget {
             }
             return
         }
-        guard action != .open, !queue.isEmpty else { return item.page.map(open) ?? () }
+        guard action != .open, !queue.isEmpty else { return open(item) }
         let item = item, tracks = queue, more = continuation
         switch action {
         case .shuffle, .addToQueue:   // every page first: a shuffle draws from all of it

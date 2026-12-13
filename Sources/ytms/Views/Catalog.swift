@@ -14,6 +14,13 @@ extension ShelfItem {
     }
 }
 
+extension LinkTarget {
+    /// `perform(_:on:opening:)` in the main window, which opens a page as its sidebar selection.
+    @MainActor func perform(_ action: LinkAction, on player: Player, open: (SidebarItem) -> Void) {
+        perform(action, on: player) { item in item.page.map(open) }
+    }
+}
+
 /// A card that opens its album, playlist or artist; from Now Playing's Related tab, Now Playing steps aside for it.
 struct PageLink<Label: View>: View {
     let item: ShelfItem
