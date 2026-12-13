@@ -9,6 +9,8 @@ struct SettingsScreen: View {
     @Environment(Router.self) private var router
     @AppStorage("lyricsSource") private var lyricsSource = LyricsPreference.automatic
     @AppStorage("reportHistory") private var reportHistory = true
+    @AppStorage("downloadLyrics") private var downloadLyrics = true
+    @State private var copiedReport = false
     @State private var signingIn = false
 
     var body: some View {
@@ -59,6 +61,26 @@ struct SettingsScreen: View {
                 } footer: {
                     Text("Restricted Mode hides songs and videos YouTube marks as mature.")
                 }
+            }
+            Section {
+                Toggle("Save lyrics with downloads", isOn: $downloadLyrics)
+            } header: {
+                Text("Downloads")
+            } footer: {
+                Text("Downloads are in Files › On My iPhone › ytms.")
+            }
+            Section {
+                Button(copiedReport ? "Copied" : "Copy Diagnostic Report", systemImage: "stethoscope") {
+                    Task {
+                        UIPasteboard.general.string = await DiagnosticReport.make(player: player, account: account)
+                        copiedReport = true
+                    }
+                }
+            } header: {
+                Text("Diagnostics")
+            } footer: {
+                Text("What ytms did over the last 3 days, to paste where you ask for help. It never holds your name, "
+                     + "email, account IDs, sign-in tokens, searches or playlist names.")
             }
             Section("Storage") {
                 LabeledContent("Downloads",

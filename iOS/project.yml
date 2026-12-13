@@ -35,6 +35,7 @@ targets:
       - path: ../Sources/ytms/Account/SavedAccount.swift
       - path: ../Sources/ytms/Account/SignInView.swift
       - path: ../Sources/ytms/Diagnostics/DiagnosticLog.swift
+      - path: ../Sources/ytms/Diagnostics/JSONValue.swift
       - path: ../Sources/ytms/ObserveChanges.swift
       - path: ../Sources/ytms/SaveToPlaylist/PlaylistSaver.swift
       - path: ../Sources/ytms/SaveToPlaylist/PlaylistChange.swift
@@ -86,6 +87,9 @@ targets:
       path: Resources/Info.plist
       properties:
         UIBackgroundModes: [audio]
+        # Downloads (Documents/Downloads) show in Files › On My iPhone › ytms.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         # ytms://open?url=<a YouTube or YouTube Music link>, for Shortcuts and the share sheet's Open in.
         CFBundleURLTypes:
           - CFBundleURLName: com.eliasjhl.ytms
