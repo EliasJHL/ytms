@@ -2,6 +2,12 @@
 
 All notable changes to ytms are documented here.
 
+## [0.0.18] - 2026-12-13
+
+### Features
+
+- ytms runs on Intel Macs too, as an app of its own: each release has a DMG for Apple silicon and one for Intel, and the installer and ytms's own updates fetch the one for your Mac
+
 ## [0.0.17] - 2026-12-12
 
 ### Features
