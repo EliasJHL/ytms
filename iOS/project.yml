@@ -45,6 +45,14 @@ targets:
       - path: ../Sources/ytms/Settings/Preferences.swift
       - path: ../Sources/ytms/CatalogModels.swift
       - path: ../Sources/ytms/Views/RecentSearches.swift
+      - path: ../Sources/ytms/Views/ArtworkView.swift
+      - path: ../Sources/ytms/Settings/LyricsTextSize.swift
+      - path: ../Sources/ytms/Views/NowPlaying/LyricsPanel.swift
+      - path: ../Sources/ytms/Views/NowPlaying/LyricsSource.swift
+      - path: ../Sources/ytms/Views/NowPlaying/PlainLyrics.swift
+      - path: ../Sources/ytms/Views/NowPlaying/SongExtras.swift
+      - path: ../Sources/ytms/Views/NowPlaying/SyncedLyricLine.swift
+      - path: ../Sources/ytms/Views/NowPlaying/SyncedLyrics.swift
     dependencies:
       - package: ytms
         product: YTMKit
