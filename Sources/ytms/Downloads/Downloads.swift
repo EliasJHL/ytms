@@ -19,7 +19,12 @@ final class Downloads {
         set { if !newValue { problem = nil } }
     }
 
+    #if os(macOS)
     static let defaultFolder = URL.musicDirectory.appending(path: "ytms", directoryHint: .isDirectory)
+    #else
+    /// An iOS app may only write inside its Documents, Library and tmp: Documents, which the Files app shows.
+    static let defaultFolder = URL.documentsDirectory.appending(path: "Downloads", directoryHint: .isDirectory)
+    #endif
     private static let limit = 2
     nonisolated private static let indexURL = URL.applicationSupportDirectory.appending(path: "ytms/downloads.json")
     /// Index writes, in order, off the main thread.

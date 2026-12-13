@@ -12,9 +12,15 @@ struct SignInView: View {
         "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F")!
     /// WebKit's own user agent has no "Version/… Safari/…", so Google and YouTube Music treat it as an
     /// unknown browser. Say it's Safari, which is the engine it is.
+    #if os(macOS)
     static let userAgent =
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) "
         + "Version/26.0 Safari/605.1.15"
+    #else
+    static let userAgent =
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+        + "Version/26.0 Mobile/15E148 Safari/604.1"
+    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,7 +28,7 @@ struct SignInView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
             HStack {
-                Text("ytms keeps each account’s session in your Keychain, on this Mac only.")
+                Text(Self.keychainNote)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -31,8 +37,18 @@ struct SignInView: View {
             }
             .padding(12)
         }
+        #if os(macOS)
         .frame(width: 480, height: 700)
+        #endif
     }
+
+    #if os(macOS)
+    private static let keychainNote: LocalizedStringKey =
+        "ytms keeps each account’s session in your Keychain, on this Mac only."
+    #else
+    private static let keychainNote: LocalizedStringKey =
+        "ytms keeps each account’s session in your Keychain, on this iPhone only."
+    #endif
 
     private func finishIfSignedIn(_ web: WKWebView) {
         guard !done, web.url?.host == "music.youtube.com" else { return }

@@ -19,7 +19,9 @@ final class DiagnosticLog: @unchecked Sendable {   // its state is touched on `q
     /// Only ytms's own bundles keep one: not `swift run`, not the tests. The dev app's is its own file, so the
     /// two apps running at once don't write over each other.
     static let shared = DiagnosticLog(file: Bundle.main.bundleIdentifier.flatMap { id in
-        id.hasPrefix("com.kasvith.ytms") ? URL.applicationSupportDirectory.appending(path: "ytms/Logs/\(id).log") : nil
+        // com.eliasjhl.ytms: the iPhone app.
+        id.hasPrefix("com.kasvith.ytms") || id == "com.eliasjhl.ytms"
+            ? URL.applicationSupportDirectory.appending(path: "ytms/Logs/\(id).log") : nil
     })
     static let keptDays = 3
     static let keptBytes = 5 << 20

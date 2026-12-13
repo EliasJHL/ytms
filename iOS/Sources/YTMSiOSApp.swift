@@ -7,6 +7,7 @@ struct YTMSiOSApp: App {
     @State private var player: Player
     @State private var account: Account
     @State private var downloads: Downloads
+    @State private var router = Router()
     @Environment(\.scenePhase) private var scenePhase
     @State private var hasLoaded = false
 
@@ -74,6 +75,7 @@ struct YTMSiOSApp: App {
                 .environment(player)
                 .environment(account)
                 .environment(downloads)
+                .environment(router)
                 .tint(.pink)
                 .onChange(of: account.recentlyPlayedScope, initial: true) { _, scope in
                     guard let scope else { return }
@@ -96,9 +98,20 @@ struct YTMSiOSApp: App {
         await downloads.load()
         await account.restore()
         await downloads.refreshPlaylists()
+        #if DEBUG
+        await playFromLaunchArgument()
+        #endif
     }
+
+    #if DEBUG
+    /// `-ytmsPlay <search>` plays the first song found: the simulator has no hands to tap with.
+    private func playFromLaunchArgument() async {
+        guard let query = UserDefaults.standard.string(forKey: "ytmsPlay"),
+              let found = try? await ytm.search(query, filter: .songs),
+              let track = found.sections.flatMap(\.items).compactMap(\.track).first else { return }
+        devLog("launch argument: playing a song")
+        player.play([QueueItem(track)], from: query)
+    }
+    #endif
 }
 
-struct RootView: View {
-    var body: some View { Text("ytms") }
-}

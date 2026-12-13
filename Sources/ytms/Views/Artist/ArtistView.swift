@@ -77,26 +77,3 @@ struct ArtistView: View {
         }
     }
 }
-
-extension ArtistPage {
-    /// Top songs: the page's first shelf, when it's songs (not videos, nor a podcast's episodes).
-    var topSongs: [Track]? {
-        guard let first = shelves.first, first.items.allSatisfy({ $0.track != nil && $0.track?.note == nil }),
-              !first.items.allSatisfy({ $0.track?.isVideo == true }) else { return nil }
-        return first.items.compactMap(\.track)
-    }
-
-    /// The shelves under the head in YouTube Music's order, but for Videos: first under Top songs (the newest
-    /// beside them), else second, after a channel's Latest episodes. Top songs aren't among them.
-    var sections: [Shelf] {
-        let top = topSongs != nil ? shelves.first?.id : nil
-        var rest = shelves.filter { $0.id != top && $0.id != videos?.id }
-        if let videos { rest.insert(videos, at: top != nil ? 0 : min(1, rest.count)) }
-        return rest
-    }
-
-    /// Their first shelf of videos only ("Videos", "Live performances"), not a podcast's episodes.
-    var videos: Shelf? {
-        shelves.first { $0.items.allSatisfy { $0.track?.isVideo == true && $0.track?.note == nil } }
-    }
-}
