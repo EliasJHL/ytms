@@ -1,8 +1,12 @@
+#if os(macOS)
 import AppKit
+#endif
 import ImageIO
 import UniformTypeIdentifiers
 import WidgetKit
-import WidgetShared
+#if canImport(WidgetShared)
+import WidgetShared   // the iPhone app compiles WidgetShared's files in with its own
+#endif
 
 /// The desktop widgets (the ytmsWidgets extension), from the app's side: what they show, and what
 /// their buttons do. Whenever the song, play state, like or Up Next changes, a snapshot and its covers
@@ -50,6 +54,7 @@ enum DesktopWidgets {
                 try? await Task.sleep(for: .seconds(1))   // what changes meanwhile arrives as one
             }
         }
+        #if os(macOS)
         // Quitting while it plays would leave the widgets' bar running: they show it paused, as the next launch opens.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
                                                queue: .main) { _ in
@@ -61,6 +66,7 @@ enum DesktopWidgets {
                 WidgetCenter.shared.reloadAllTimelines()
             }
         }
+        #endif
     }
 
     /// The player as the widgets show it, and the songs whose covers it needs: the one before too, so

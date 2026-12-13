@@ -83,11 +83,18 @@ extension WidgetSnapshot {
     /// not the sandbox's container, which is what `NSHomeDirectory()` gives the extension. A debug build,
     /// ytms-dev, has `Widgets Dev`, so its widgets never show what an installed ytms plays (package.sh).
     public static let folder: URL = {
+        #if os(iOS)
+        // On iPhone, the app and its widgets share an App Group's container instead.
+        let group = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: "group.com.eliasjhl.ytms") ?? FileManager.default.temporaryDirectory
+        return group.appending(path: "Widgets", directoryHint: .isDirectory)
+        #else
         let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
         let isDev = Bundle.main.bundleIdentifier?.hasPrefix("com.kasvith.ytms.dev") == true
         let name = isDev ? "Widgets Dev" : "Widgets"
         return URL(filePath: home, directoryHint: .isDirectory)
             .appending(path: "Library/Application Support/ytms/\(name)", directoryHint: .isDirectory)
+        #endif
     }()
 
     public static let fileName = "snapshot.json"

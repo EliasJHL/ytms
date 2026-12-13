@@ -67,6 +67,7 @@ struct YTMSiOSApp: App {
             account.searches.load(from: database)
         }
         AudioSessionEvents.watch(player)
+        DesktopWidgets.start(player: player, account: account)   // the Home Screen widgets, as the Mac's desktop ones
         _player = State(initialValue: player)
         _sleepTimer = State(initialValue: SleepTimer(player: player))
         _account = State(initialValue: account)

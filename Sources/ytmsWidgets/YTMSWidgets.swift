@@ -1,6 +1,8 @@
 import SwiftUI
 import WidgetKit
-import WidgetShared
+#if canImport(WidgetShared)
+import WidgetShared   // the iPhone app compiles WidgetShared's files in with its own
+#endif
 
 @main
 struct YTMSWidgets: WidgetBundle {

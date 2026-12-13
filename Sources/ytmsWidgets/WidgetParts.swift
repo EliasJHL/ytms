@@ -1,7 +1,9 @@
 import AppIntents
 import SwiftUI
 import WidgetKit
-import WidgetShared
+#if canImport(WidgetShared)
+import WidgetShared   // the iPhone app compiles WidgetShared's files in with its own
+#endif
 
 /// "Now Playing" in red after three bars while it plays; "Paused" in grey.
 struct StatusHeader: View {
@@ -141,7 +143,7 @@ struct Cover: View {
 
     var body: some View {
         if let image = coverImage(file) {
-            Image(nsImage: image)
+            Image(platformImage: image)
                 .resizable()
                 .widgetAccentedRenderingMode(.desaturated)
                 .scaledToFill()
@@ -158,7 +160,7 @@ struct Backdrop: View {
 
     var body: some View {
         if let image = coverImage(cover) {
-            Image(nsImage: image)
+            Image(platformImage: image)
                 .resizable()
                 .scaledToFill()
                 .blur(radius: 32, opaque: true)
@@ -172,9 +174,23 @@ struct Backdrop: View {
     }
 }
 
+#if os(macOS)
 private func coverImage(_ file: String?) -> NSImage? {
     file.flatMap { NSImage(contentsOf: WidgetSnapshot.folder.appending(path: $0)) }
 }
+
+private extension Image {
+    init(platformImage: NSImage) { self.init(nsImage: platformImage) }
+}
+#else
+private func coverImage(_ file: String?) -> UIImage? {
+    file.flatMap { UIImage(contentsOfFile: WidgetSnapshot.folder.appending(path: $0).path) }
+}
+
+private extension Image {
+    init(platformImage: UIImage) { self.init(uiImage: platformImage) }
+}
+#endif
 
 /// The app's mark on a faint tile the size it's given, standing in for a cover while nothing plays.
 struct MarkTile: View {

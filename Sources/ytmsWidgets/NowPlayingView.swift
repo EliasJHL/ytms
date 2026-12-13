@@ -1,7 +1,9 @@
 import AppIntents
 import SwiftUI
 import WidgetKit
-import WidgetShared
+#if canImport(WidgetShared)
+import WidgetShared   // the iPhone app compiles WidgetShared's files in with its own
+#endif
 
 /// The widget: the playing song in its size's layout, or Nothing playing. In full colour it sits on
 /// the song's cover, blurred; with an app in front, macOS drops that background and draws the rest
