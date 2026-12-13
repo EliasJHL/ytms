@@ -25,7 +25,6 @@ download() {
 # Everything runs from main, called on the last line, so a half-downloaded script does nothing.
 main() {
     [ "$(uname -s)" = Darwin ] || fail "ytms is a macOS app."
-    [ "$(uname -m)" = arm64 ] || fail "ytms needs a Mac with Apple silicon."
 
     # Standard (non-admin) accounts can't write to /Applications; use ~/Applications instead.
     dest=${YTMS_DEST:-/Applications}
@@ -39,12 +38,17 @@ main() {
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
 
+    # Each kind of Mac has its own app. By the hardware, not uname, so a Terminal under Rosetta still gets
+    # Apple silicon's; that one keeps the name older versions update from.
+    zip=ytms.zip
+    [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] || zip=ytms-intel.zip
+
     echo "Downloading ytms…"
     base=$repo/releases/latest/download
-    download "$base/ytms.zip" "$tmp/ytms.zip"
-    download "$base/ytms.zip.sha256" "$tmp/ytms.zip.sha256"
-    (cd "$tmp" && shasum -a 256 -c ytms.zip.sha256 >/dev/null 2>&1) || fail "the download didn't match its checksum."
-    ditto -x -k "$tmp/ytms.zip" "$tmp/new"
+    download "$base/$zip" "$tmp/$zip"
+    download "$base/$zip.sha256" "$tmp/$zip.sha256"
+    (cd "$tmp" && shasum -a 256 -c "$zip.sha256" >/dev/null 2>&1) || fail "the download didn't match its checksum."
+    ditto -x -k "$tmp/$zip" "$tmp/new"
     [ -d "$tmp/new/ytms.app" ] || fail "the download didn't contain ytms.app."
 
     # The app says which macOS it needs (LSMinimumSystemVersion), so this check follows each release.
