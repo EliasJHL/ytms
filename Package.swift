@@ -7,7 +7,12 @@ let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
 let package = Package(
     name: "ytms",
     platforms: [
-        .macOS(.v15)
+        .macOS(.v15),
+        // YTMKit only: the iPhone app in iOS/ builds it as a package product.
+        .iOS(.v18)
+    ],
+    products: [
+        .library(name: "YTMKit", targets: ["YTMKit"])
     ],
     targets: [
         // Everything that talks to YouTube Music. No UI, so `swift test` runs without the app.
