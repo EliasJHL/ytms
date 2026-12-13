@@ -65,6 +65,7 @@ struct YTMSiOSApp: App {
             player.recent.load(from: database)
             account.searches.load(from: database)
         }
+        AudioSessionEvents.watch(player)
         _player = State(initialValue: player)
         _account = State(initialValue: account)
     }
