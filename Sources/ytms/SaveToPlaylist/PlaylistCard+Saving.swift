@@ -1,3 +1,4 @@
+import Foundation
 import YTMKit
 
 extension PlaylistCard {
@@ -8,4 +9,7 @@ extension PlaylistCard {
     var songCount: Int? {
         subtitle.firstMatch(of: /([\d,.]+) songs?\b/).flatMap { Int($0.1.filter(\.isNumber)) }
     }
+
+    /// The playlist on YouTube Music.
+    var link: URL? { URL(string: "https://music.youtube.com/playlist?list=\(browseID.trimmingPrefix("VL"))") }
 }

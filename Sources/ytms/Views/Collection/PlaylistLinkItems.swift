@@ -13,8 +13,3 @@ struct PlaylistLinkItems: View {
         ShareLink(item: link)
     }
 }
-
-extension PlaylistCard {
-    /// The playlist on YouTube Music.
-    var link: URL? { URL(string: "https://music.youtube.com/playlist?list=\(browseID.trimmingPrefix("VL"))") }
-}

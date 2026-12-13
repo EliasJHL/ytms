@@ -47,6 +47,7 @@ targets:
       - path: ../Sources/ytms/Views/RecentSearches.swift
       - path: ../Sources/ytms/Views/ArtworkView.swift
       - path: ../Sources/ytms/Views/Shimmer.swift
+      - path: ../Sources/ytms/Views/Collection/PlaylistSongs.swift
       - path: ../Sources/ytms/Settings/LyricsTextSize.swift
       - path: ../Sources/ytms/Views/NowPlaying/LyricsPanel.swift
       - path: ../Sources/ytms/Views/NowPlaying/LyricsSource.swift

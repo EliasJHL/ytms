@@ -2,36 +2,38 @@ import SwiftUI
 import YTMKit
 
 /// An album or playlist: its cover and title, Play and Shuffle, its menu, then its songs; all of them load,
-/// page after page, as on the Mac.
+/// page after page, as on the Mac. The account's own playlist is shaped through the Mac's PlaylistSongs: Edit
+/// moves songs, a swipe takes one out, and its details, order and new songs are in its menu.
 struct CollectionScreen: View {
     let browseID: String
     @State private var page: CollectionPage?
-    @State private var tracks: [Track] = []
+    @State private var songs = PlaylistSongs()
     @State private var error: String?
     @State private var confirmingDelete = false
+    @State private var editingDetails = false
+    @State private var addingSongs = false
     @Environment(Player.self) private var player
     @Environment(Account.self) private var account
     @Environment(Downloads.self) private var downloads
     @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
+        let tracks = songs.tracks
         List {
             if let page {
-                CollectionHeader(art: page.thumbnails.url(atLeast: 544), title: page.title, kicker: kicker(page),
-                                 by: page.artists, summary: page.summary ?? page.description, isEmpty: tracks.isEmpty,
+                CollectionHeader(art: page.thumbnails.url(atLeast: 544), title: songs.title, kicker: kicker(page),
+                                 by: page.artists, summary: page.summary ?? songs.about, isEmpty: tracks.isEmpty,
                                  play: playAll, shuffle: shuffleAll) {
                     menu(page)
                 }
                 .listRowSeparator(.hidden)
+                .moveDisabled(true)
+                .deleteDisabled(true)
                 ForEach(Array(tracks.enumerated()), id: \.offset) { n, track in
                     TrackRow(track: track, number: n + 1, showsArtwork: !page.isAlbum) {
                         Playing.play(tracks, from: track, on: player, source: page.title, origin: origin(page))
-                    }
-                    .swipeActions(edge: .trailing) {
-                        if page.isEditable {
-                            Button("Remove", systemImage: "minus.circle", role: .destructive) { remove(track) }
-                        }
                     }
                     .swipeActions(edge: .leading) {
                         Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
@@ -40,6 +42,8 @@ struct CollectionScreen: View {
                         .tint(.indigo)
                     }
                 }
+                .onMove(perform: moveAction)
+                .onDelete(perform: deleteAction)
             }
         }
         .listStyle(.plain)
@@ -51,18 +55,25 @@ struct CollectionScreen: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Delete “\(page?.title ?? "")”?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+        .toolbar {
+            if songs.canMove { EditButton() }
+        }
+        .confirmationDialog("Delete “\(songs.title)”?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete Playlist", role: .destructive) {
                 Task { if await account.deletePlaylist(browseID) { dismiss() } }
             }
         } message: {
             Text("It's deleted from your YouTube Music account, on every device.")
         }
+        .sheet(isPresented: $editingDetails) { PlaylistDetailsSheet(songs: songs) }
+        .sheet(isPresented: $addingSongs) { PlaylistAddSongsSheet(songs: songs, suggestions: page?.suggestions) }
+        .onAppear { account.saver.undoManager = undoManager }   // shake to undo a move or a removal
         .refreshable { await load() }
-        .task(id: "\(browseID) \(account.saver.revision(of: browseID))") { await load() }
+        .task(id: "\(browseID) \(account.saver.revision(of: browseID)) \(songs.reloads)") { await load() }
     }
 
     @ViewBuilder private func menu(_ page: CollectionPage) -> some View {
+        let tracks = songs.tracks
         Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
             player.playNext(tracks.map(QueueItem.init))
         }
@@ -79,9 +90,22 @@ struct CollectionScreen: View {
         Button(downloaded ? "Remove Download" : "Download", systemImage: downloaded ? "trash" : "arrow.down.circle") {
             if downloaded { downloads.remove(item) } else { downloads.download(item, tracks: tracks) }
         }
-        if let url = URL(string: "https://music.youtube.com/playlist?list=\(browseID.trimmingPrefix("VL"))"),
-           !page.isAlbum {
+        if !page.isAlbum, let url = URL(string: "https://music.youtube.com/playlist?list=\(browseID.trimmingPrefix("VL"))") {
             ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+        }
+        if songs.canShape {
+            Section {
+                Button("Add Songs…", systemImage: "plus") { addingSongs = true }
+                Button("Edit Details…", systemImage: "pencil") { editingDetails = true }
+                if !songs.sorts.isEmpty {
+                    Picker(selection: Binding { songs.sort } set: { songs.sort = $0 }) {
+                        ForEach(songs.sorts, id: \.self) { Text($0.title).tag(Optional($0)) }
+                    } label: {
+                        Label("Sort", systemImage: "arrow.up.arrow.down")
+                    }
+                    .pickerStyle(.menu)
+                }
+            }
         }
         if page.isEditable {
             Button("Delete Playlist…", systemImage: "trash", role: .destructive) { confirmingDelete = true }
@@ -111,25 +135,35 @@ struct CollectionScreen: View {
     }
 
     private func playAll() {
-        guard let page, let first = tracks.first else { return }
-        player.play(tracks.map(QueueItem.init), from: page.title, recording: origin(page).played(starting: first))
+        guard let page, let first = songs.tracks.first else { return }
+        player.play(songs.tracks.map(QueueItem.init), from: page.title, recording: origin(page).played(starting: first))
     }
 
     private func shuffleAll() {
         guard let page else { return }
-        Playing.shuffle(tracks, on: player, source: page.title, origin: origin(page))
+        Playing.shuffle(songs.tracks, on: player, source: page.title, origin: origin(page))
     }
 
-    private func remove(_ track: Track) {
-        tracks.removeAll { $0 == track }
-        Task {
-            do {
-                try await ytm.removePlaylistEntries(browseID, [track])
-            } catch {
-                account.fail("Couldn't remove the song", error)
-                await load()
-            }
-        }
+    /// Only the account's own playlist, all of it loaded, moves; in Manual order alone.
+    private var moveAction: ((IndexSet, Int) -> Void)? {
+        guard songs.canMove else { return nil }
+        return { move(from: $0, to: $1) }
+    }
+
+    private var deleteAction: ((IndexSet) -> Void)? {
+        guard songs.canShape else { return nil }
+        return { remove(at: $0) }
+    }
+
+    /// Edit's drag: the rows go just before the one now under them.
+    private func move(from offsets: IndexSet, to destination: Int) {
+        let tracks = songs.tracks
+        songs.move(offsets.map { tracks[$0] }, before: destination < tracks.count ? tracks[destination] : nil)
+    }
+
+    private func remove(at offsets: IndexSet) {
+        let tracks = songs.tracks
+        songs.remove(offsets.map { tracks[$0] })
     }
 
     private func load() async {
@@ -137,20 +171,144 @@ struct CollectionScreen: View {
             let first = try await ytm.collection(browseID)
             page = first
             error = nil
-            var all = first.tracks, token = first.continuation
-            tracks = all
+            var tracks = first.tracks, token = first.continuation
+            songs.show(tracks, of: first, browseID: browseID, account: account, complete: token == nil)
             // ponytail: up to 50 more pages (~5,000 songs), as the Mac's.
             for _ in 0..<50 {
                 guard let next = token else { break }
                 let more = try await ytm.collection(continuation: next)
-                all += more.tracks
+                tracks += more.tracks
                 token = more.continuation
-                tracks = all
+                songs.show(tracks, of: first, browseID: browseID, account: account, complete: token == nil)
             }
         } catch is CancellationError {
         } catch where page == nil {
             self.error = error.localizedDescription
         } catch {}   // the first songs show; the rest stay unloaded
+    }
+}
+
+/// Edit Details: the playlist's name, description and who sees it, saved through PlaylistSongs as on the Mac.
+private struct PlaylistDetailsSheet: View {
+    let songs: PlaylistSongs
+    @State private var title = ""
+    @State private var about = ""
+    @State private var privacy: PlaylistPrivacy?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Title", text: $title)
+                TextField("Description", text: $about, axis: .vertical).lineLimit(3...8)
+                if privacy != nil {
+                    Picker("Visibility", selection: $privacy) {
+                        Text("Private").tag(Optional(PlaylistPrivacy.private))
+                        Text("Unlisted").tag(Optional(PlaylistPrivacy.unlisted))
+                        Text("Public").tag(Optional(PlaylistPrivacy.public))
+                    }
+                }
+            }
+            .navigationTitle("Edit Details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        songs.save(title: title.trimmingCharacters(in: .whitespaces), about: about, privacy: privacy)
+                        dismiss()
+                    }
+                    .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onAppear {
+                title = songs.title
+                about = songs.about
+                privacy = songs.privacy
+            }
+        }
+    }
+}
+
+/// Add Songs: YouTube Music's suggestions for the playlist (or the playing song's radio), and a search for songs.
+private struct PlaylistAddSongsSheet: View {
+    let songs: PlaylistSongs
+    let suggestions: String?
+    @State private var suggested: [Track] = []
+    @State private var refresh: String?
+    @State private var query = ""
+    @State private var results: [Track] = []
+    @Environment(Player.self) private var player
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section(query.isEmpty ? "Suggested" : "Songs") {
+                    ForEach(query.isEmpty ? suggested : results) { track in
+                        row(track)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find songs")
+            .navigationTitle("Add Songs")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                if query.isEmpty, refresh != nil {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Refresh", systemImage: "arrow.clockwise") { Task { await suggest(from: refresh) } }
+                    }
+                }
+            }
+            .task { await suggest(from: suggestions) }
+            .task(id: query) { await search() }
+        }
+    }
+
+    private func row(_ track: Track) -> some View {
+        let added = songs.tracks.contains { $0.videoID == track.videoID }
+        return HStack(spacing: 12) {
+            ArtworkView(url: track.thumbnails.url(atLeast: 120))
+                .frame(width: 44, height: 44)
+                .clipShape(.rect(cornerRadius: 5))
+            VStack(alignment: .leading) {
+                Text(track.title).lineLimit(1)
+                Text(track.artists.map(\.name).joined(separator: ", "))
+                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Button(added ? "Added" : "Add", systemImage: added ? "checkmark.circle.fill" : "plus.circle") {
+                if added {
+                    songs.remove(songs.tracks.filter { $0.videoID == track.videoID })
+                } else {
+                    songs.add([track], before: nil)
+                }
+            }
+            .labelStyle(.iconOnly)
+            .font(.title2)
+            .buttonStyle(.borderless)
+        }
+    }
+
+    /// As the Mac's: YouTube Music's suggestions; a playlist it has none for gets the playing song's radio.
+    private func suggest(from token: String?) async {
+        if let token, let page = try? await ytm.playlistSuggestions(token), !page.tracks.isEmpty {
+            suggested = page.tracks
+            refresh = page.refresh
+        } else if let playing = player.current, let radio = try? await ytm.radio(videoID: playing.videoID) {
+            suggested = Array(radio.tracks.prefix(8))
+            refresh = nil
+        }
+    }
+
+    private func search() async {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return results = [] }
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled, let found = try? await ytm.search(text, filter: .songs) else { return }
+        results = found.sections.flatMap(\.items).compactMap(\.track)
     }
 }
 
@@ -193,7 +351,12 @@ struct CollectionHeader<MenuItems: View>: View {
             }
             HStack(spacing: 12) {
                 Button(action: play) {
-                    Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    // An HStack, not a Label: the prominent style dropped the Label's icon.
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill")
+                        Text("Play")
+                    }
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 Button(action: shuffle) {
