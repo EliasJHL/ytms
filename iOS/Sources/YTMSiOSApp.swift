@@ -8,6 +8,7 @@ struct YTMSiOSApp: App {
     @State private var account: Account
     @State private var downloads: Downloads
     @State private var router = Router()
+    @State private var sleepTimer: SleepTimer
     @Environment(\.scenePhase) private var scenePhase
     @State private var hasLoaded = false
 
@@ -67,6 +68,7 @@ struct YTMSiOSApp: App {
         }
         AudioSessionEvents.watch(player)
         _player = State(initialValue: player)
+        _sleepTimer = State(initialValue: SleepTimer(player: player))
         _account = State(initialValue: account)
     }
 
@@ -77,6 +79,7 @@ struct YTMSiOSApp: App {
                 .environment(account)
                 .environment(downloads)
                 .environment(router)
+                .environment(sleepTimer)
                 .tint(.pink)
                 .onChange(of: account.recentlyPlayedScope, initial: true) { _, scope in
                     guard let scope else { return }

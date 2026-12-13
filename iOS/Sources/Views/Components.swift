@@ -98,6 +98,11 @@ struct SongMenu: View {
                 Button(liked ? "Remove from Liked Songs" : "Like", systemImage: liked ? "heart.slash" : "heart") {
                     Task { await account.setLiked(!liked, videoID: track.videoID) }
                 }
+                Button("Dislike", systemImage: "hand.thumbsdown") {
+                    // As YouTube Music does: a disliked song that's playing is skipped at once.
+                    if player.current?.videoID == track.videoID { player.next() }
+                    Task { await account.rate(track.videoID, .dislike) }
+                }
                 Button("Save to Playlist…", systemImage: "text.badge.plus") {
                     router.savingToPlaylist = [QueueItem(track)]
                 }

@@ -54,6 +54,8 @@ struct NowPlayingScreen: View {
         VStack(spacing: 18) {
             Capsule().fill(.secondary).frame(width: 40, height: 5).padding(.top, 8)
                 .accessibilityHidden(true)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) { SleepTimerButton().padding(.top, 8) }
             Group {
                 switch panel {
                 case .cover: cover
@@ -324,4 +326,34 @@ private struct RoutePicker: UIViewRepresentable {
     }
 
     func updateUIView(_ view: AVRoutePickerView, context: Context) {}
+}
+
+/// The sleep timer: a length to pause after, the time left on the moon once it's set.
+private struct SleepTimerButton: View {
+    @Environment(SleepTimer.self) private var timer
+
+    var body: some View {
+        @Bindable var timer = timer
+        Menu {
+            Picker("Sleep Timer", selection: $timer.minutes) {
+                Text("Off").tag(0)
+                ForEach(SleepTimer.choices, id: \.self) { minutes in
+                    Text(Duration.seconds(minutes * 60), format: .units(allowed: [.hours, .minutes], width: .wide))
+                        .tag(minutes)
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: timer.ends == nil ? "moon.zzz" : "moon.zzz.fill")
+                if let ends = timer.ends {
+                    let now = Date.now
+                    Text(timerInterval: now...max(now, ends), countsDown: true)
+                        .font(.caption.monospacedDigit())
+                }
+            }
+            .padding(8)
+            .contentShape(.rect)
+        }
+        .accessibilityLabel("Sleep Timer")
+    }
 }

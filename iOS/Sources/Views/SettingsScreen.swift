@@ -28,6 +28,12 @@ struct SettingsScreen: View {
                         Text("Where the music ends").tag(FadeStart.smart)
                         Text("Before the file ends").tag(FadeStart.fixed)
                     }
+                    Picker("Curve", selection: $player.settings.curve) {
+                        Text("Equal power").tag(FadeCurve.equalPower)
+                        Text("Linear").tag(FadeCurve.linear)
+                        Text("S-curve").tag(FadeCurve.sCurve)
+                    }
+                    Toggle("Quick fade when skipping", isOn: $player.settings.quickFadeOnSkip)
                     Toggle("Gapless albums", isOn: $player.settings.gaplessAlbums)
                 }
                 Toggle("Match loudness", isOn: $player.sound.matchesLoudness)
