@@ -6,11 +6,11 @@ points here.
 ## What this is
 
 **ytms** is a native macOS client for YouTube Music, in pure Swift: SwiftPM, SwiftUI (AppKit only
-where SwiftUI can't), **no third-party dependencies**. Deployment target is **macOS 15**, Apple
-silicon; it's designed for macOS 26. A macOS 26 API goes behind `if #available(macOS 26, *)` with a macOS 15
-fallback (Style.swift's `glassCircle()`), or gets one path for both (`observeChanges` for `Observations`,
-`SignInWebView` for `WebView`). `PLAN.md` is the design doc and roadmap; the clickable design is the canvas
-linked there.
+where SwiftUI can't), **no third-party dependencies**. Deployment target is **macOS 15**; releases ship
+an app for Apple silicon and one for Intel (`package.sh --intel`); it's designed for macOS 26. A macOS 26 API
+goes behind `if #available(macOS 26, *)` with a macOS 15 fallback (Style.swift's `glassCircle()`), or gets one
+path for both (`observeChanges` for `Observations`, `SignInWebView` for `WebView`). `PLAN.md` is the design
+doc and roadmap; the clickable design is the canvas linked there.
 
 `../ytm-rs` (GPL-3.0) is a **protocol reference only**: reuse facts (endpoints, headers, client
 ids, itags), never translate its code.
@@ -32,7 +32,8 @@ swift run ytms              # launch the app unbundled (no Dock identity; its ti
   `site/README.md`); never add JS tooling to the repo root. `site/public/install.sh` is the
   `curl | sh` installer/updater; it verifies `ytms.zip.sha256`.
 - **CI/Release:** `ci.yml` (build + test + lint, skips `site/**`); `release.yml` on a `v*` tag builds
-  `ytms.app`, git-cliff notes, a GitHub Release (DMG + stable `ytms.zip` + `.sha256`), commits
+  `ytms.app` for Apple silicon and for Intel (one `swift build` makes both, in parallel), git-cliff notes, a
+  GitHub Release (a DMG for each, plus the stable `ytms.zip` and `ytms-intel.zip` with their `.sha256`), commits
   `CHANGELOG.md` (`[skip ci]`) and POSTs the `CF_DEPLOY_HOOK` secret so the site rebuilds.
   `site.yml` POSTs the same hook on any main push that touches `site/**`.
 - **Commits** are conventional (`feat:`, `fix:`, `perf:` reach the notes; `docs/chore/ci/build/

@@ -1,8 +1,8 @@
 import CryptoKit
 import Foundation
 
-/// Replaces the installed ytms with a release: downloads `ytms.zip`, checks it against
-/// `ytms.zip.sha256`, unpacks it, confirms it's ytms at the expected version with an intact signature,
+/// Replaces the installed ytms with a release: downloads this Mac's zip (`archive`), checks it against
+/// its `.sha256`, unpacks it, confirms it's ytms at the expected version with an intact signature,
 /// then swaps it in. Files ytms downloads itself get no quarantine flag (it isn't sandboxed and doesn't
 /// set `LSFileQuarantineEnabled`), so the new copy opens without Gatekeeper's block, as with install.sh.
 struct UpdateInstaller: Sendable {
@@ -28,6 +28,14 @@ struct UpdateInstaller: Sendable {
 
     static let bundleID = "com.kasvith.ytms"
 
+    /// The release's zip for this build: each kind of Mac has its own app (release.yml), and Apple silicon's
+    /// keeps the name versions before 0.0.18 update from.
+    #if arch(x86_64)
+    static let archive = "ytms-intel.zip"
+    #else
+    static let archive = "ytms.zip"
+    #endif
+
     /// Fetches a release asset. Injected by tests; the app downloads from GitHub.
     var download: @Sendable (URL) async throws -> Data = { url in
         let (data, response) = try await URLSession.shared.data(from: url)
@@ -50,8 +58,8 @@ struct UpdateInstaller: Sendable {
             throw Failure.notWritable(folder.path)
         }
 
-        async let zip = download(Self.assetURL("ytms.zip", version: version))
-        async let checksum = download(Self.assetURL("ytms.zip.sha256", version: version))
+        async let zip = download(Self.assetURL(Self.archive, version: version))
+        async let checksum = download(Self.assetURL(Self.archive + ".sha256", version: version))
         let (archiveData, checksumData) = try await (zip, checksum)
         let expected = String(bytes: checksumData, encoding: .utf8)?.split(whereSeparator: \.isWhitespace).first
         let actual = SHA256.hash(data: archiveData).map { String(format: "%02x", $0) }.joined()

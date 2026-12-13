@@ -12,7 +12,7 @@ endpoints and workarounds still work as of Nov 2026. We use it to learn the prot
 
 | | Choice | Why |
 |---|---|---|
-| Platform | **macOS only**, 26+, Apple silicon (decided) | Liquid Glass and current SwiftUI APIs. No iOS target. |
+| Platform | **macOS only**, 26+, Apple silicon and Intel, one app for each (decided; Intel added 2026-12-13) | Liquid Glass and current SwiftUI APIs. No iOS target. |
 | Account | **Premium** (decided) | The signed-in stream path (step 3 below) plays what the anonymous clients refuse. |
 | Listen together | **Not planned** (decided) | |
 | Language | Swift 6, strict concurrency | Toolchain installed: Swift 6.4, Xcode 27.2 |

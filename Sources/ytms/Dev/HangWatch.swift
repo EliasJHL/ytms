@@ -74,6 +74,7 @@ final class HangWatch: @unchecked Sendable {
     /// The main thread's return addresses, innermost first, by its frame pointers; how many. Nothing may
     /// allocate while it's suspended (it may hold malloc's lock), hence the buffer made beforehand.
     private func mainStack(into buffer: UnsafeMutableBufferPointer<UInt>, within stack: Range<UInt>) -> Int {
+        #if arch(arm64)
         guard thread_suspend(mainThread) == KERN_SUCCESS else { return 0 }
         defer { thread_resume(mainThread) }
         var state = arm_thread_state64_t()
@@ -96,6 +97,9 @@ final class HangWatch: @unchecked Sendable {
             frame = caller
         }
         return n
+        #else
+        return 0   // ponytail: no stacks on Intel; x86_thread_state64_t's __rip and __rbp when someone debugs there
+        #endif
     }
 
     /// A code address without its pointer-authentication bits (arm64e system code signs return addresses).

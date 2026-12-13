@@ -1,9 +1,11 @@
 #!/bin/bash
 #
 # Builds a release ytms.app bundle (Dock identity, bundle id com.kasvith.ytms) into dist/.
-# Usage: scripts/package.sh [--debug] [--open]
+# Usage: scripts/package.sh [--debug] [--intel] [--open]
 #   --debug  a debug build instead, dist/ytms-dev.app (com.kasvith.ytms.dev), with the dev harness MCP
 #            server on 127.0.0.1:47811 (see .mcp.json)
+#   --intel  the app for Intel Macs (x86_64) instead of Apple silicon; runs here under Rosetta. Releases
+#            ship one app for each (release.yml), not one universal app twice the size.
 #
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,10 +14,13 @@ DIST="dist"
 
 CONFIG=release
 OPEN=false
+ARCH=arm64          # the app's architecture
+BUILD_ARCHS=""      # what swift build makes: a debug build only the app's (this Mac's, or --intel)
 for arg in "$@"; do
     case "$arg" in
         --debug) CONFIG=debug ;;
         --open) OPEN=true ;;
+        --intel) ARCH=x86_64; BUILD_ARCHS="--arch x86_64" ;;
         *) echo "unknown option $arg" >&2; exit 1 ;;
     esac
 done
@@ -29,14 +34,23 @@ echo "▸ Building ${CONFIG}…"
 # records the deployment target (15.0) as its SDK and macOS 26 lays the window out as an old app's: the
 # window's buttons above the toolbar's line. -isysroot gives clang the SDK, and the binary its version.
 SDK="$(xcrun --sdk macosx --show-sdk-path)"
-swift build -c "$CONFIG" -Xswiftc -Xclang-linker -Xswiftc -isysroot -Xswiftc -Xclang-linker -Xswiftc "$SDK"
-RELEASE_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
+# A release builds both architectures at once: in parallel, in about the time of one (each module compiles
+# as one job, leaving cores idle), and the app takes its own slice. So release.yml's second run, --intel,
+# only assembles.
+[ "$CONFIG" = release ] && BUILD_ARCHS="--arch arm64 --arch x86_64"
+# shellcheck disable=SC2086   # BUILD_ARCHS is a list of flags, split on purpose
+swift build -c "$CONFIG" $BUILD_ARCHS -Xswiftc -Xclang-linker -Xswiftc -isysroot -Xswiftc -Xclang-linker -Xswiftc "$SDK"
+# shellcheck disable=SC2086
+RELEASE_DIR="$(swift build -c "$CONFIG" $BUILD_ARCHS --show-bin-path)"
+# A binary's $ARCH slice, from a universal binary or a single one. ditto --arch writes nothing, and still
+# succeeds, when the binary hasn't got it: hence the check.
+slice() { ditto --arch "$ARCH" "$1" "$2" && [ -f "$2" ] || { echo "$1 has no $ARCH" >&2; exit 1; }; }
 
 echo "▸ Assembling $APP_NAME.app…"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-cp "$RELEASE_DIR/ytms" "$APP/Contents/MacOS/$APP_NAME"
+slice "$RELEASE_DIR/ytms" "$APP/Contents/MacOS/$APP_NAME"
 cp "Packaging/Info.plist"   "$APP/Contents/Info.plist"
 # The icon: "Two into one", from its 1024 px master (the art keeps the macOS grid's transparent margin).
 # ponytail: one look only; dark, clear and tinted need an Icon Composer .icon compiled by actool.
@@ -66,7 +80,7 @@ done
 # The desktop widgets: an app extension, the ytmsWidgets binary with its own Info.plist and sandbox.
 WIDGETS="$APP/Contents/PlugIns/ytmsWidgets.appex"
 mkdir -p "$WIDGETS/Contents/MacOS" "$WIDGETS/Contents/Resources"
-cp "$RELEASE_DIR/ytmsWidgets" "$WIDGETS/Contents/MacOS/ytmsWidgets"
+slice "$RELEASE_DIR/ytmsWidgets" "$WIDGETS/Contents/MacOS/ytmsWidgets"
 cp "Packaging/Widgets-Info.plist" "$WIDGETS/Contents/Info.plist"
 
 # The widgets' buttons are App Intents (Sources/WidgetShared, linked into both binaries). The system

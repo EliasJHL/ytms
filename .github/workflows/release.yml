@@ -29,23 +29,23 @@ jobs:
         env:
           OUTPUT: RELEASE_NOTES.md
 
-      - name: Package ytms.app
-        run: VERSION="${GITHUB_REF_NAME#v}" ./scripts/package.sh
-
-      # A stable name, so releases/latest/download/ytms.zip always resolves (install.sh, the in-app
-      # updater), plus a checksum both of them verify.
-      - name: Zip the app
+      # One app for each kind of Mac, not a universal one twice the size. The first package.sh builds both
+      # architectures at once, in parallel; the second, --intel, only assembles. Each app gets a zip with a
+      # stable name, so releases/latest/download/<zip> always resolves (install.sh, the in-app updater), a
+      # checksum both of them verify, and a DMG. Apple silicon's zip keeps the name older versions update from.
+      - name: Package ytms.app for Apple silicon and Intel
         run: |
-          ditto -c -k --keepParent dist/ytms.app dist/ytms.zip
-          (cd dist && shasum -a 256 ytms.zip > ytms.zip.sha256)
-
-      - name: Build DMG
-        run: |
-          STAGING="$(mktemp -d)"
-          cp -R dist/ytms.app "$STAGING/ytms.app"
-          ln -s /Applications "$STAGING/Applications"   # drag-to-install layout
-          hdiutil create -volname "ytms" -srcfolder "$STAGING" -ov -format UDZO \
-            "dist/ytms-${GITHUB_REF_NAME}.dmg"
+          for kind in apple-silicon intel; do
+            if [ "$kind" = intel ]; then flag=--intel; zip=ytms-intel.zip; else flag=; zip=ytms.zip; fi
+            VERSION="${GITHUB_REF_NAME#v}" ./scripts/package.sh $flag
+            ditto -c -k --keepParent dist/ytms.app "dist/$zip"
+            (cd dist && shasum -a 256 "$zip" > "$zip.sha256")
+            STAGING="$(mktemp -d)"
+            cp -R dist/ytms.app "$STAGING/ytms.app"
+            ln -s /Applications "$STAGING/Applications"   # drag-to-install layout
+            hdiutil create -volname "ytms" -srcfolder "$STAGING" -ov -format UDZO \
+              "dist/ytms-${GITHUB_REF_NAME}-$kind.dmg"
+          done
 
       - name: Ensure release notes are non-empty
         run: '[ -s RELEASE_NOTES.md ] || echo "Release ${GITHUB_REF_NAME}" > RELEASE_NOTES.md'
@@ -56,9 +56,13 @@ jobs:
           name: ytms ${{ github.ref_name }}
           body_path: RELEASE_NOTES.md
           files: |
-            dist/ytms-${{ github.ref_name }}.dmg
+            dist/ytms-${{ github.ref_name }}-apple-silicon.dmg
+            dist/ytms-${{ github.ref_name }}-intel.dmg
             dist/ytms.zip
             dist/ytms.zip.sha256
+            dist/ytms-intel.zip
+            dist/ytms-intel.zip.sha256
+          fail_on_unmatched_files: true
 
   changelog:
     name: Update CHANGELOG.md

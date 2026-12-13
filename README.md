@@ -49,8 +49,8 @@ Electron and no web view for the interface.
 
 ## Requirements
 
-macOS **15** or later, on Apple silicon. Liquid Glass needs macOS 26; on macOS 15 the glass is a frosted
-material.
+macOS **15** or later, on Apple silicon or Intel (each has its own download). Liquid Glass needs macOS 26;
+on macOS 15 the glass is a frosted material.
 
 ## Install
 
@@ -66,7 +66,7 @@ ytms isn't notarized, and macOS adds a quarantine flag to apps downloaded in a b
 Gatekeeper block the first launch; `curl` doesn't add that flag, so this just works. The script is
 short and readable: [`site/public/install.sh`](site/public/install.sh).
 
-**Or download it by hand:** get the `.dmg` from the
+**Or download it by hand:** get the `.dmg` for your Mac (`apple-silicon` or `intel`) from the
 [latest release](https://github.com/kasvith/ytms/releases/latest), move **`ytms.app`** to
 `/Applications`, then clear the quarantine flag once:
 
