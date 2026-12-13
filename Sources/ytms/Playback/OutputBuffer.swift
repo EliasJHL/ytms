@@ -1,4 +1,6 @@
+#if os(macOS)
 import CoreAudio
+#endif
 
 /// The length of this app's audio cycle on the output device: long, as a player has no use for low latency.
 /// At the default 512 frames (~10 ms) the audio thread must finish in 10 ms or CoreAudio drops that slice, and on a
@@ -12,6 +14,7 @@ enum OutputBuffer {
     /// Lengthens the cycle on the default output device, if it's shorter; the frames it was, when it changed it.
     @discardableResult
     static func lengthen() -> UInt32? {
+        #if os(macOS)
         var device = AudioObjectID(kAudioObjectUnknown)
         guard get(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, &device),
               device != kAudioObjectUnknown
@@ -29,8 +32,12 @@ enum OutputBuffer {
         let size = UInt32(MemoryLayout<UInt32>.size)
         guard AudioObjectSetPropertyData(device, &address, 0, nil, size, &wanted) == noErr else { return nil }
         return current
+        #else
+        return nil   // iOS: AVAudioSession picks the buffer, and doesn't let an app set another app's
+        #endif
     }
 
+    #if os(macOS)
     private static func get<T: BitwiseCopyable>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector,
                                                 _ value: inout T) -> Bool {
         var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
@@ -38,4 +45,5 @@ enum OutputBuffer {
         var size = UInt32(MemoryLayout<T>.size)
         return AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value) == noErr
     }
+    #endif
 }

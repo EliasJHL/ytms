@@ -1,4 +1,8 @@
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import MediaPlayer
 
 /// Media keys, Control Center and the lock screen: `MPRemoteCommandCenter` in, `MPNowPlayingInfoCenter` out.
@@ -79,6 +83,10 @@ extension Player {
     /// handler made on the main actor would trap there (FB15145734).
     nonisolated static func nowPlayingArtwork(_ image: CGImage) -> MPMediaItemArtwork {
         let size = CGSize(width: image.width, height: image.height)
+        #if os(macOS)
         return MPMediaItemArtwork(boundsSize: size) { @Sendable _ in NSImage(cgImage: image, size: size) }
+        #else
+        return MPMediaItemArtwork(boundsSize: size) { @Sendable _ in UIImage(cgImage: image) }
+        #endif
     }
 }

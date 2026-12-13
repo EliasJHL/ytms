@@ -16,6 +16,7 @@ enum PlayerStyle: String, CaseIterable, Identifiable {
 enum AppearanceMode: String, CaseIterable, Identifiable {
     case automatic, light, dark
     var id: Self { self }
+    #if os(macOS)
     /// Nil follows the system.
     var nsAppearance: NSAppearance? {
         switch self {
@@ -24,6 +25,7 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
         case .dark: NSAppearance(named: .darkAqua)
         }
     }
+    #endif
 }
 
 /// Accent: red by default, as in the design; the Mac's own, or another system color.
