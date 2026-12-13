@@ -1,0 +1,71 @@
+# The iPhone app. `xcodegen` makes ytms-iOS.xcodeproj from this file (the project itself isn't committed).
+# It builds YTMKit from the package one folder up, and the Mac app's files that don't need AppKit straight
+# from Sources/ytms, so both apps play, sign in and download the same way.
+name: ytms-iOS
+options:
+  bundleIdPrefix: com.eliasjhl
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  ytms:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: WC6ZB8D5K6
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  ytmsiOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources/Assets.xcassets
+      - path: Resources/PrivacyInfo.xcprivacy
+      - path: ../Sources/ytms/Playback
+        excludes: [SongNotifications.swift]
+      - path: ../Sources/ytms/Database
+      - path: ../Sources/ytms/Downloads
+      - path: ../Sources/ytms/Account/Account.swift
+      - path: ../Sources/ytms/Account/Keychain.swift
+      - path: ../Sources/ytms/Account/SavedAccount.swift
+      - path: ../Sources/ytms/Account/SignInView.swift
+      - path: ../Sources/ytms/Diagnostics/DiagnosticLog.swift
+      - path: ../Sources/ytms/ObserveChanges.swift
+      - path: ../Sources/ytms/SaveToPlaylist/PlaylistSaver.swift
+      - path: ../Sources/ytms/SaveToPlaylist/PlaylistChange.swift
+      - path: ../Sources/ytms/SaveToPlaylist/RecentPlaylists.swift
+      - path: ../Sources/ytms/SaveToPlaylist/PlaylistHoldings.swift
+      - path: ../Sources/ytms/SaveToPlaylist/NewPlaylistRequest.swift
+      - path: ../Sources/ytms/SaveToPlaylist/PlaylistCard+Saving.swift
+      - path: ../Sources/ytms/Settings/Preferences.swift
+      - path: ../Sources/ytms/CatalogModels.swift
+      - path: ../Sources/ytms/Views/RecentSearches.swift
+    dependencies:
+      - package: ytms
+        product: YTMKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.eliasjhl.ytms
+        PRODUCT_NAME: ytms
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: ytms
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        GENERATE_INFOPLIST_FILE: YES
+    info:
+      path: Resources/Info.plist
+      properties:
+        UIBackgroundModes: [audio]
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+        # OpusServer serves Opus to AVPlayer as HLS from 127.0.0.1.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
